@@ -28,6 +28,13 @@ Artisan::command('marksuite:daily', function () {
 
 Schedule::command('marksuite:daily')->hourly()->withoutOverlapping();
 
+// Avisos do teste: faltando 2 dias, faltando 1 dia e proposta no dia do vencimento (pelo agente de vendas, no WhatsApp)
+Artisan::command('trials:notify {--force : ignora o horário comercial}', function () {
+    $r = \App\Services\TrialNotices::run((bool) $this->option('force'));
+    $this->info('Avisos de teste: ' . json_encode($r));
+})->purpose('Envia os avisos de vencimento do teste de 7 dias');
+Schedule::command('trials:notify')->hourly()->withoutOverlapping();
+
 // ================= Segurança: comandos de operação e resposta a incidentes =================
 use App\Services\Security;
 use Illuminate\Support\Facades\DB;

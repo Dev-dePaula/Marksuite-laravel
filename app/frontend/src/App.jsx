@@ -119,6 +119,55 @@ function Shell({ user, onLogout }) {
   );
 }
 
+// Primeiro acesso com palavra-passe temporária (conta criada pelo agente de vendas): obriga a definir uma palavra-passe pessoal
+function ForcePassword({ user, onDone, onLogout }) {
+  const [f, setF] = useState({ current: '', password: '', again: '' });
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const submit = async (e) => {
+    e.preventDefault();
+    if (f.password !== f.again) return setErr('As palavras-passe novas não coincidem.');
+    setBusy(true); setErr('');
+    try { await api.post('/auth/password', { current: f.current, password: f.password }); onDone(await api.get('/auth/me')); }
+    catch (x) { setErr(x.message); } finally { setBusy(false); }
+  };
+  return (
+    <div id="login">
+      <div className="form" style={{ margin: 'auto' }}>
+        <form onSubmit={submit}>
+          <img className="form-logo" src="/logo.png" alt="Marksuite" />
+          <h2>Defina a sua palavra-passe</h2>
+          <p className="hint">Olá, {user.name}. Por segurança, troque a palavra-passe temporária que recebeu por uma só sua (mín. 10 caracteres, com letras e números).</p>
+          <div className="field"><label htmlFor="cur">Palavra-passe temporária</label><input id="cur" type="password" value={f.current} onChange={set('current')} autoComplete="current-password" required /></div>
+          <div className="field"><label htmlFor="np">Nova palavra-passe</label><input id="np" type="password" value={f.password} onChange={set('password')} autoComplete="new-password" required minLength={10} /></div>
+          <div className="field"><label htmlFor="np2">Repita a nova palavra-passe</label><input id="np2" type="password" value={f.again} onChange={set('again')} autoComplete="new-password" required minLength={10} /></div>
+          <button className="btn full" disabled={busy}>{busy ? 'Aguarde…' : 'Guardar e entrar'}</button>
+          <div className="login-err" role="alert">{err}</div>
+          <p style={{ textAlign: 'center', marginTop: 14, fontSize: 13 }}><button type="button" style={{ color: 'var(--blue, #2563EB)', fontWeight: 600, padding: 0 }} onClick={onLogout}>Sair</button></p>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// Teste gratuito terminado: a conta fica guardada, mas o acesso só volta com um plano pago
+function TrialEnded({ user, onLogout }) {
+  return (
+    <div id="login">
+      <div className="form" style={{ margin: 'auto' }}>
+        <div>
+          <img className="form-logo" src="/logo.png" alt="Marksuite" />
+          <h2>O seu teste terminou</h2>
+          <p className="hint">Olá, {user.name}. O período de teste de {user.tenant?.name} terminou. Os seus dados estão guardados: para continuar a usar o MarkSuite, fale com a nossa equipe e adquira o sistema.</p>
+          <p className="hint">Pode responder à nossa mensagem no WhatsApp com “Quero adquirir” e a equipe comercial entra em contacto consigo.</p>
+          <button className="btn full" onClick={onLogout}>Sair</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Root() {
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(!getToken());
@@ -145,6 +194,9 @@ function Root() {
   }, []);
   if (!ready) return <div className="loading">A carregar…</div>;
   if (!user) return <Login onLogin={setUser} />;
+  const out = () => { setToken(null); setUser(null); };
+  if (user.mustChangePassword) return <ForcePassword user={user} onDone={setUser} onLogout={out} />;
+  if (user.tenant?.trialExpired) return <TrialEnded user={user} onLogout={out} />;
   return <Shell user={user} onLogout={() => { setToken(null); setUser(null); }} />;
 }
 

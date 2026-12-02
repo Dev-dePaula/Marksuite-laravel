@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\TenantContext;
 use App\Models\User;
 use App\Services\{Monitor, Provisioning, Security, Totp};
 use App\Support\Perms;
@@ -30,7 +31,9 @@ class AuthController extends Controller
     private function userOut(User $u): array
     {
         return ['id' => $u->id, 'name' => $u->name, 'role' => $u->role, 'email' => $u->email, 'username' => $u->username, 'twoFactor' => (bool) $u->totpEnabled,
-            'tenant' => ['id' => $u->tenantId, 'name' => $u->tenant?->name, 'plan' => $u->tenant?->plan, 'trialEndsAt' => $u->tenant?->trialEndsAt]];
+            'mustChangePassword' => (bool) $u->mustChangePassword,
+            'tenant' => ['id' => $u->tenantId, 'name' => $u->tenant?->name, 'plan' => $u->tenant?->plan, 'trialEndsAt' => $u->tenant?->trialEndsAt,
+                'trialExpired' => $u->tenant ? TenantContext::trialExpired($u->tenant) : false]];
     }
 
     /** Emite um token e mantém no máximo MAX_TOKENS sessões por utilizador (as mais antigas caem). */
@@ -143,7 +146,8 @@ class AuthController extends Controller
         $d = $r->validate(['current' => 'required|string|max:200', 'password' => self::passwordRule()]);
         $u = $r->user();
         if (!Hash::check($d['current'], $u->passwordHash)) { Security::strike($r, 'login', 12, 15, 60); abort(403, 'Palavra-passe actual incorrecta.'); }
-        $u->forceFill(['passwordHash' => Hash::make($d['password']), 'passwordChangedAt' => now()])->save();
+        if ($d['password'] === $d['current']) abort(422, 'A nova palavra-passe tem de ser diferente da actual.');
+        $u->forceFill(['passwordHash' => Hash::make($d['password']), 'passwordChangedAt' => now(), 'mustChangePassword' => false])->save();
         $u->tokens()->where('id', '!=', $u->currentAccessToken()->id)->delete(); // invalida as outras sessões
         Security::event('SENHA_ALTERADA', $r->ip(), $u->username);
         return response()->noContent();

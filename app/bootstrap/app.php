@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AgentSignature;
 use App\Http\Middleware\CanWrite;
 use App\Http\Middleware\TenantContext;
 use Illuminate\Auth\AuthenticationException;
@@ -20,7 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['tenant' => TenantContext::class, 'canwrite' => CanWrite::class]);
+        $middleware->alias(['tenant' => TenantContext::class, 'canwrite' => CanWrite::class, 'agent.sig' => AgentSignature::class]);
         $middleware->trustProxies(at: '*');
         $middleware->prepend(\App\Http\Middleware\BlockedIp::class);
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);

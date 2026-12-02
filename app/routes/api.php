@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Api\{AnalyticsController, AuthController, CrmController, DocumentController, FinanceController, MonitorController, OpsController, ProspectController, StrategyController};
+use App\Http\Controllers\Api\{AgentController, AnalyticsController, AuthController, CrmController, DocumentController, FinanceController, MonitorController, OpsController, ProspectController, StrategyController};
 use Illuminate\Support\Facades\Route;
 
 Route::get('/status', fn () => ['status' => 'online', 'timestamp' => now()]);
@@ -8,6 +8,8 @@ Route::get('/status', fn () => ['status' => 'online', 'timestamp' => now()]);
 // ---------- público ----------
 Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:10,60');
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:20,15');
+// Agente de vendas (WhatsApp): cria a empresa de teste. Só com pedido assinado (HMAC + anti-replay); 404 para tudo o resto.
+Route::post('/agent/trial', [AgentController::class, 'createTrial'])->middleware(['throttle:20,60', 'agent.sig']);
 Route::post('/public/lead', [\App\Http\Controllers\PublicCaptureController::class, 'lead'])->middleware('throttle:10,60');
 Route::post('/public/feedback', [\App\Http\Controllers\PublicCaptureController::class, 'feedback'])->middleware('throttle:10,60');
 Route::get('/public/doc/{token}', [DocumentController::class, 'publicDoc'])->middleware('throttle:public');

@@ -30,11 +30,13 @@ class Provisioning
         return DB::transaction(function () use ($d) {
             $tenant = Tenant::create([
                 'name' => $d['companyName'], 'slug' => self::slug($d['companyName']),
-                'plan' => 'teste', 'trialEndsAt' => now()->addDays(30),
+                'plan' => 'teste', 'trialEndsAt' => now()->addDays((int) ($d['trialDays'] ?? config('marksuite.trial_days', 7))),
+                'contactPhone' => $d['contactPhone'] ?? null, 'agentChat' => $d['agentChat'] ?? null, 'source' => $d['source'] ?? null,
             ]);
             $user = User::create([
                 'tenantId' => $tenant->id, 'username' => self::username($d['email']), 'email' => strtolower($d['email']),
                 'name' => $d['name'], 'passwordHash' => Hash::make($d['password']), 'role' => 'DIRECTOR_GERAL', 'isOwner' => true,
+                'mustChangePassword' => (bool) ($d['mustChangePassword'] ?? false),
             ]);
 
             Tenancy::set($tenant->id);
