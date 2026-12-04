@@ -14,7 +14,7 @@ class ModulesTest extends TestCase
     {
         config(['marksuite.default_modules' => []]);
         $reg = $this->postJson('/api/auth/register', ['companyName' => 'Nova Lda', 'name' => 'Rui', 'email' => 'rui@n.test', 'password' => 'Segura12345x', 'modules' => ['crm', 'fat']])->assertCreated();
-        $this->assertEqualsCanonicalizing(['cc', 'emp', 'conf', 'tut', 'mon'], $reg->json('user.tenant.modules'));
+        $this->assertEqualsCanonicalizing(['cc', 'emp', 'conf', 'tut', 'mon', 'mod'], $reg->json('user.tenant.modules'));
         $this->postJson('/api/documents', [], ['Authorization' => 'Bearer ' . $reg->json('token')])->assertStatus(403);
     }
 

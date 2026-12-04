@@ -7,6 +7,8 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Modules;
 use App\Services\Security;
+use App\Services\Store;
+use Illuminate\Support\Facades\Storage;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -155,6 +157,78 @@ class SuperAdminController extends Controller
         $t->update(['modules' => Modules::clean($new)]);
         Security::event('SA_MODULO', $r->ip(), $r->attributes->get('sa')->email, "tenant $id: {$d['action']} {$d['module']}");
         return back()->with('ok', ($d['action'] === 'add' ? 'Módulo adicionado: ' : 'Módulo bloqueado: ') . Modules::CATALOG[$d['module']]);
+    }
+
+    // ---------- preços dos módulos e dados de pagamento ----------
+    public function prices()
+    {
+        return view('superadmin.prices', ['catalog' => Modules::CATALOG, 'prices' => Store::prices(), 'pay' => Store::payment(), 'fields' => Store::FIELDS]);
+    }
+
+    public function savePrices(Request $r)
+    {
+        $d = $r->validate([
+            'price' => 'sometimes|array', 'price.*' => 'nullable|numeric|min:0|max:999999999',
+            'bank' => 'nullable|string|max:120', 'holder' => 'nullable|string|max:160', 'iban' => 'nullable|string|max:40', 'instructions' => 'nullable|string|max:600',
+        ]);
+        if (!empty($d['iban']) && !Store::validIban($d['iban'])) return back()->withInput()->withErrors(['iban' => 'IBAN inválido. Formato de Angola: AO06 seguido de 21 dígitos.']);
+        foreach (Modules::keys() as $k) {
+            if (!array_key_exists($k, $d['price'] ?? [])) continue;
+            $v = $d['price'][$k];
+            DB::table('module_prices')->updateOrInsert(['module' => $k], ['price' => $v === null || $v === '' ? null : round((float) $v, 2), 'updated_at' => now(), 'created_at' => now()]);
+        }
+        foreach (array_keys(Store::FIELDS) as $k) {
+            $val = $k === 'iban' ? Store::normIban((string) ($d[$k] ?? '')) : trim((string) ($d[$k] ?? ''));
+            DB::table('platform_settings')->updateOrInsert(['key' => $k], ['value' => $val]);
+        }
+        Security::event('SA_PRECOS', $r->ip(), $r->attributes->get('sa')->email, 'preços/dados de pagamento actualizados');
+        return back()->with('ok', 'Preços e dados de pagamento guardados.');
+    }
+
+    // ---------- encomendas de módulos ----------
+    public function orders(Request $r)
+    {
+        $q = DB::table('module_orders')->join('tenants', 'tenants.id', '=', 'module_orders.tenantId')->select('module_orders.*', 'tenants.name as tenantName');
+        if ($s = $r->query('status')) $q->where('module_orders.status', $s);
+        return view('superadmin.orders', ['rows' => $q->orderByDesc('module_orders.id')->paginate(25)->withQueryString(),
+            'statuses' => ['PENDENTE', 'COMPROVATIVO', 'PAGO', 'REJEITADO', 'CANCELADO']]);
+    }
+
+    public function order(int $id)
+    {
+        $o = DB::table('module_orders')->find($id) ?? abort(404);
+        return view('superadmin.order', ['o' => $o, 'items' => json_decode($o->items, true) ?: [], 'tenant' => DB::table('tenants')->find($o->tenantId)]);
+    }
+
+    /** Comprovativo: só o super admin o vê, com tipo fixo e sem execução no browser. */
+    public function proofFile(int $id)
+    {
+        $o = DB::table('module_orders')->find($id) ?? abort(404);
+        abort_unless($o->proofPath && Storage::disk('local')->exists($o->proofPath), 404);
+        $ext = strtolower(pathinfo($o->proofPath, PATHINFO_EXTENSION));
+        $mime = ['pdf' => 'application/pdf', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg'][$ext] ?? 'application/octet-stream';
+        return response()->file(Storage::disk('local')->path($o->proofPath), ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff', 'Content-Disposition' => 'inline; filename="comprovativo-' . $o->reference . '.' . $ext . '"']);
+    }
+
+    /** Confirmar o pagamento activa os módulos da encomenda; rejeitar pede motivo. */
+    public function orderAction(Request $r, int $id)
+    {
+        $d = $r->validate(['action' => 'required|in:confirm,reject', 'note' => 'nullable|string|max:400']);
+        $o = DB::table('module_orders')->find($id) ?? abort(404);
+        if (!in_array($o->status, ['PENDENTE', 'COMPROVATIVO'], true)) return back()->with('err', 'Esta encomenda já está fechada.');
+        $email = $r->attributes->get('sa')->email;
+        if ($d['action'] === 'confirm') {
+            DB::transaction(function () use ($o, $email) {
+                $t = Tenant::find($o->tenantId);
+                $t->update(['modules' => Modules::clean(array_merge(Modules::of($t), array_column(json_decode($o->items, true) ?: [], 'module')))]);
+                DB::table('module_orders')->where('id', $o->id)->update(['status' => 'PAGO', 'paidAt' => now(), 'confirmedBy' => $email, 'updatedAt' => now()]);
+            });
+            Security::event('SA_PAGAMENTO', $r->ip(), $email, "{$o->reference} confirmado");
+            return back()->with('ok', 'Pagamento confirmado: módulos activados na empresa.');
+        }
+        DB::table('module_orders')->where('id', $o->id)->update(['status' => 'REJEITADO', 'note' => $d['note'] ?? null, 'confirmedBy' => $email, 'updatedAt' => now()]);
+        Security::event('SA_PAGAMENTO', $r->ip(), $email, "{$o->reference} rejeitado");
+        return back()->with('ok', 'Encomenda rejeitada.');
     }
 
     // ---------- utilizadores ----------

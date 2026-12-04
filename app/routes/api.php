@@ -31,6 +31,13 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'tenant', 'modules', \App\Htt
 
     Route::post('/feedback', [\App\Http\Controllers\PublicCaptureController::class, 'feedback'])->middleware('throttle:10,60');
 
+    // loja de módulos (compra por transferência IBAN)
+    Route::get('/store', [\App\Http\Controllers\Api\StoreController::class, 'catalog']);
+    Route::get('/store/orders', [\App\Http\Controllers\Api\StoreController::class, 'orders']);
+    Route::post('/store/orders', [\App\Http\Controllers\Api\StoreController::class, 'store'])->middleware(['canwrite:users', 'throttle:10,60']);
+    Route::post('/store/orders/{id}/proof', [\App\Http\Controllers\Api\StoreController::class, 'proof'])->middleware(['canwrite:users', 'throttle:20,60']);
+    Route::post('/store/orders/{id}/cancel', [\App\Http\Controllers\Api\StoreController::class, 'cancel'])->middleware('canwrite:users');
+
     Route::get('/dashboard', [StrategyController::class, 'dashboard']);
 
     // empresas

@@ -17,13 +17,14 @@ import Settings from './pages/Settings.jsx';
 import Monitor from './pages/Monitor.jsx';
 import Analytics from './pages/Analytics.jsx';
 import Tutorial from './pages/Tutorial.jsx';
+import Modulos from './pages/Modulos.jsx';
 
 const NAV = [
   ['cc', 'Centro de Comando', 'home', Dashboard], ['emp', 'Empresas', 'build', Companies], ['crm', 'Comercial (CRM)', 'crm', Crm], ['prosp', 'Prospecção IA', 'ai', Prospect],
   ['proj', 'Projectos', 'proj', Projects], ['fin', 'Financeiro', 'money', Finance], ['fat', 'Faturação', 'money', Billing], ['cont', 'Contabilidade', 'chart', Accounting], ['pes', 'Pessoas', 'people', People],
   ['ops', 'Operações', 'ops', Operations], ['decisoes', 'Decisões', 'check', Decisions], ['memoria', 'Memória Corporativa', 'brain', Memory],
   ['estr', 'Estratégia', 'target', Okr], ['bi', 'Relatórios (BI)', 'chart', Bi], ['analise', 'Central de Análise', 'chart', Analytics], ['ia', 'Automação & IA', 'ai', Ai],
-  ['uni', 'Universidade', 'cap', Courses], ['tut', 'Tutorial', 'play', Tutorial], ['conf', 'Configurações', 'ops', Settings], ['mon', 'Monitorização', 'chart', Monitor],
+  ['uni', 'Universidade', 'cap', Courses], ['tut', 'Tutorial', 'play', Tutorial], ['mod', 'Módulos', 'build', Modulos], ['conf', 'Configurações', 'ops', Settings], ['mon', 'Monitorização', 'chart', Monitor],
 ];
 
 

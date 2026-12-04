@@ -15,7 +15,7 @@ class Modules
         'estr' => 'Estratégia (OKR)', 'bi' => 'Relatórios (BI)', 'analise' => 'Central de Análise', 'ia' => 'Automação & IA', 'uni' => 'Universidade',
     ];
 
-    public const BASE = ['cc', 'emp', 'conf', 'tut', 'mon'];
+    public const BASE = ['cc', 'emp', 'conf', 'tut', 'mon', 'mod'];
 
     /** primeiro segmento da rota /api/... => módulos que dão acesso (qualquer um). Rotas não listadas são livres (base). */
     public const ROUTES = [
