@@ -28,8 +28,21 @@ const NAV = [
 ];
 
 
+// A landing envia /app/?buy=fat (ou ?register=1). Guardamos o módulo escolhido para abrir o checkout depois de entrar.
+const BUY_KEYS = ['crm', 'prosp', 'proj', 'fin', 'fat', 'cont', 'pes', 'ops', 'decisoes', 'memoria', 'estr', 'bi', 'analise', 'ia', 'uni'];
+const LAND = (() => {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    const buy = (q.get('buy') || '').split(',').filter((k) => BUY_KEYS.includes(k));
+    if (buy.length) sessionStorage.setItem('ms_buy', JSON.stringify(buy));
+    const reg = !!buy.length || q.get('register') === '1';
+    if (buy.length || q.has('register')) window.history.replaceState({}, '', window.location.pathname);
+    return { reg, buy: buy.length > 0 };
+  } catch { return { reg: false, buy: false }; }
+})();
+
 function Login({ onLogin }) {
-  const [mode, setMode] = useState('login');
+  const [mode, setMode] = useState(LAND.reg ? 'register' : 'login');
   const [f, setF] = useState({ username: '', password: '', companyName: '', name: '', email: '', code: '' });
   const [need2fa, setNeed2fa] = useState(false);
   const [err, setErr] = useState('');
@@ -63,6 +76,7 @@ function Login({ onLogin }) {
         <form onSubmit={submit}>
           <img className="form-logo" src="/logo.png" alt="Marksuite" />
           <h2>{reg ? 'Criar a conta da sua empresa' : 'Iniciar sessão'}</h2>
+          {reg && LAND.buy && <p className="hint" style={{ fontWeight: 600 }}>Crie a conta para continuar com a compra do módulo escolhido.</p>}
           <p className="hint">{reg ? 'A sua empresa fica isolada das outras. Os módulos são activados pela equipe MarkSuite.' : 'Entre com o seu email (ou utilizador) e palavra-passe.'}</p>
           {reg && <>
             <div className="field"><label htmlFor="co">Nome da empresa</label><input id="co" value={f.companyName} onChange={set('companyName')} required minLength={2} maxLength={120} /></div>
@@ -85,7 +99,7 @@ function Login({ onLogin }) {
 }
 
 function Shell({ user, onLogout }) {
-  const [page, setPage] = useState('cc');
+  const [page, setPage] = useState(() => { try { return sessionStorage.getItem('ms_buy') ? 'mod' : 'cc'; } catch { return 'cc'; } });
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(new Date());
   const toast = useToast();

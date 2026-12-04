@@ -48,6 +48,11 @@ Route::prefix('superadmin')->group(function () {
     });
 });
 
+// ---------- landing page pública (vitrine dos módulos) ----------
+Route::get('/', [\App\Http\Controllers\LandingController::class, 'home']);
+Route::get('/modulos/{slug}', [\App\Http\Controllers\LandingController::class, 'module'])->where('slug', '[a-z]+');
+Route::get('/sitemap.xml', [\App\Http\Controllers\LandingController::class, 'sitemap']);
+
 // O ERP (React) é servido a partir de public/app; "/" e qualquer rota fora de /api abrem a aplicação.
 Route::get('/{any?}', function (Request $r) {
     // Honeypot: ninguém legítimo pede estes caminhos. Quem o faz é um scanner/atacante -> bloqueio automático.
@@ -61,4 +66,4 @@ Route::get('/{any?}', function (Request $r) {
     $index = public_path('app/index.html');
     abort_unless(is_file($index), 503, 'Frontend não compilado. Execute: cd frontend && npm install && npm run build');
     return response()->file($index, ['Content-Type' => 'text/html; charset=utf-8']);
-})->where('any', '^(?!api|up|app/|superadmin|contacto|feedback).*$');
+})->where('any', '^(?!api|up|app/|superadmin|contacto|feedback|modulos|sitemap).*$');

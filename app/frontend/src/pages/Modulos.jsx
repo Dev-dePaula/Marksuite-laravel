@@ -113,7 +113,16 @@ export default function Modulos({ user }) {
   const [info, setInfo] = useState(null);
   const toast = useToast();
   const isDG = user.role === 'DIRECTOR_GERAL';
+  const pre = React.useRef(null);
+  if (pre.current === null) { try { pre.current = JSON.parse(sessionStorage.getItem('ms_buy') || '[]'); sessionStorage.removeItem('ms_buy'); } catch { pre.current = []; } }
   const refresh = () => { cat.reload(); ord.reload(); };
+  React.useEffect(() => {
+    const mods = cat.data?.modules;
+    if (!mods || !pre.current.length) return;
+    const ok = pre.current.filter((k) => { const m = mods.find((x) => x.key === k); return m && isDG && (!m.active || m.renewable) && !m.pending && m.price !== null; });
+    pre.current = [];
+    if (ok.length && cat.data.payment.configured) { setSel(ok); setStep('checkout'); }
+  }, [cat.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggle = (k) => setSel((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]));
 
   return (
