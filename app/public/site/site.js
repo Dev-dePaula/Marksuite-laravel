@@ -10,11 +10,15 @@
     if (nav) nav.classList.toggle('solid', y > 30);
     if (sbuy) sbuy.classList.toggle('on', y > 520);
   }
+  var bar=document.createElement('div');bar.className='progress';document.body.appendChild(bar);
+  function prog(){var h=document.documentElement.scrollHeight-innerHeight;bar.style.transform='scaleX('+(h>0?Math.min(1,(window.scrollY||0)/h):0)+')';}
+  window.addEventListener('scroll', function(){prog();}, { passive: true });
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
   // ---------- revelar ao rolar ----------
-  var els = $$('.reveal');
+  $('.grid,.feat,.steps').forEach(function(g){$('.reveal',g).forEach(function(c,i){c.style.setProperty('--rd',(i%6)*0.08+'s');});});
+  var els = $('.reveal');
   if ('IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
@@ -44,6 +48,10 @@
       c.addEventListener('mouseleave', function () { c.style.transform = ''; });
     });
   }
+
+  // paralaxe do topo com o rato
+  var hv=$('.hero-vis');
+  if(hv&&window.matchMedia&&window.matchMedia('(hover:hover)').matches){document.addEventListener('mousemove',function(e){var x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5;hv.style.transform='translate('+(x*-22)+'px,'+(y*-16)+'px)';});}
 
   // ---------- carrinho ----------
   var KEY = 'ms_cart';
