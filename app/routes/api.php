@@ -36,6 +36,7 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'tenant', 'modules', \App\Htt
     Route::get('/store/orders', [\App\Http\Controllers\Api\StoreController::class, 'orders']);
     Route::post('/store/orders', [\App\Http\Controllers\Api\StoreController::class, 'store'])->middleware(['canwrite:users', 'throttle:10,60']);
     Route::post('/store/orders/{id}/proof', [\App\Http\Controllers\Api\StoreController::class, 'proof'])->middleware(['canwrite:users', 'throttle:20,60']);
+    Route::get('/store/orders/{id}/invoice', [\App\Http\Controllers\Api\StoreController::class, 'invoice']);
     Route::post('/store/orders/{id}/cancel', [\App\Http\Controllers\Api\StoreController::class, 'cancel'])->middleware('canwrite:users');
 
     Route::get('/dashboard', [StrategyController::class, 'dashboard']);

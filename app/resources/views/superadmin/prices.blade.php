@@ -15,7 +15,13 @@
 <p>IBAN (AO06 + 21 dígitos)<br><input name="iban" value="{{ old('iban', $pay['iban']) }}" maxlength="40" placeholder="AO06 0000 0000 0000 0000 0000 0" style="width:100%"></p>
 <p>Instruções (opcional)<br><textarea name="instructions" rows="3" maxlength="600">{{ old('instructions', $pay['instructions']) }}</textarea></p>
 @if ($pay['iban'] === '')<p class="warn">Sem IBAN configurado, os clientes não conseguem finalizar compras.</p>@endif
-</div></div>
+</div>
+<div class="card"><h3>Dados do emitente da fatura-recibo</h3>
+<p class="mut">Aparecem na fatura enviada ao cliente quando você confirma um pagamento.</p>
+<p>Nome da empresa<br><input name="issuer_name" value="{{ old('issuer_name', $issuer['name']) }}" maxlength="160" style="width:100%"></p>
+<p>NIF<br><input name="issuer_nif" value="{{ old('issuer_nif', $issuer['nif']) }}" maxlength="30" style="width:100%"></p>
+<p>Morada<br><input name="issuer_address" value="{{ old('issuer_address', $issuer['address']) }}" maxlength="250" style="width:100%"></p>
+<p>Nota de IVA (opcional)<br><textarea name="issuer_ivaNote" rows="2" maxlength="300">{{ old('issuer_ivaNote', $issuer['ivaNote']) }}</textarea></p></div></div>
 <button>Guardar</button>
 </form>
 @endsection

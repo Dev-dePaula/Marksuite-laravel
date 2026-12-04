@@ -7,11 +7,11 @@
 <div class="card"><h3>Módulos ({{ count($activeMods) }}/{{ count($catalog) }})</h3>
 <p class="mut">Base sempre incluída: Centro de Comando, Empresas, Configurações, Tutorial, Monitorização.</p>
 <div class="tw"><table><tr><th>Activos</th><th></th></tr>
-@forelse ($catalog as $k => $label)@if (in_array($k, $activeMods))<tr><td>{{ $label }}</td><td>
+@forelse ($catalog as $k => $label)@if (in_array($k, $activeMods))<tr><td>{{ $label }}@if (!empty($expiry[$k])) <span class="mut">· válido até {{ \Carbon\Carbon::parse($expiry[$k])->format('d/m/Y') }}</span>@else <span class="mut">· sem validade</span>@endif</td><td>
 <form method="post" action="/superadmin/empresas/{{ $t->id }}/modulos" onsubmit="return confirm('Bloquear {{ $label }} para esta empresa?')">@csrf<input type="hidden" name="action" value="remove"><input type="hidden" name="module" value="{{ $k }}"><button class="red">Bloquear módulo</button></form></td></tr>@endif @empty @endforelse
 @if (count($activeMods) === 0)<tr><td class="mut" colspan="2">Nenhum módulo activo.</td></tr>@endif</table></div>
 <form method="post" action="/superadmin/empresas/{{ $t->id }}/modulos" class="bar">@csrf<input type="hidden" name="action" value="add">
-<select name="module" required><option value="">— inserir módulo —</option>@foreach ($catalog as $k => $label)@unless (in_array($k, $activeMods))<option value="{{ $k }}">{{ $label }}</option>@endunless @endforeach</select><button>Inserir módulo</button></form></div>
+<select name="module" required><option value="">— inserir módulo —</option>@foreach ($catalog as $k => $label)@unless (in_array($k, $activeMods))<option value="{{ $k }}">{{ $label }}</option>@endunless @endforeach</select><input type="number" name="days" min="1" max="3650" placeholder="validade (dias) — vazio = sem" style="width:210px"><button>Inserir módulo</button></form></div>
 <div class="cols">
 <div class="card"><h3>Gestão</h3>
 <form method="post" action="/superadmin/empresas/{{ $t->id }}" class="bar">@csrf<select name="plan">@foreach ($plans as $p)<option @selected($t->plan==$p)>{{ $p }}</option>@endforeach</select><button>Mudar plano</button></form>

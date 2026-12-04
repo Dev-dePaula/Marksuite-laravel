@@ -35,6 +35,7 @@ Route::prefix('superadmin')->group(function () {
         Route::get('/encomendas', [SuperAdminController::class, 'orders'])->name('sa.orders');
         Route::get('/encomendas/{id}', [SuperAdminController::class, 'order'])->name('sa.order');
         Route::get('/encomendas/{id}/comprovativo', [SuperAdminController::class, 'proofFile']);
+        Route::get('/encomendas/{id}/fatura', [SuperAdminController::class, 'invoice']);
         Route::post('/encomendas/{id}', [SuperAdminController::class, 'orderAction']);
         Route::get('/utilizadores', [SuperAdminController::class, 'users'])->name('sa.users');
         Route::post('/utilizadores/{id}', [SuperAdminController::class, 'userAction']);

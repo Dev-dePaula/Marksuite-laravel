@@ -3,6 +3,17 @@ import { api } from '../api.js';
 import { PageHead, useApi, Loader, useToast, Tag } from '../ui.jsx';
 
 const Kz = (n) => Number(n || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Kz';
+const dmy = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
+
+// Abre a fatura-recibo (PDF) — o pedido leva o token, por isso é descarregada e aberta como blob
+async function openInvoice(id, toast) {
+  try {
+    const res = await fetch(`/api/store/orders/${id}/invoice`, { headers: { Authorization: `Bearer ${localStorage.getItem('marksuite_token')}` } });
+    if (!res.ok) throw new Error('Fatura indisponível.');
+    window.open(URL.createObjectURL(await res.blob()), '_blank');
+  } catch (x) { toast(x.message, true); }
+}
+
 const ST = { PENDENTE: ['Aguarda pagamento', 'amb'], COMPROVATIVO: ['Comprovativo em análise', 'blue'], PAGO: ['Pago', 'ok'], REJEITADO: ['Rejeitada', 'red'], CANCELADO: ['Cancelada', 'grey'] };
 
 function Copy({ label, value }) {
@@ -37,7 +48,7 @@ function Pay({ order, pay, onDone }) {
     <div className="panel" style={{ marginBottom: 16 }}>
       <div className="hd"><h3>Encomenda {order.reference} <Tag kind={ST[order.status][1]}>{ST[order.status][0]}</Tag></h3></div>
       <div className="bd">
-        <p>{order.items.map((i) => i.label).join(', ')} — <strong>{Kz(order.total)}</strong></p>
+        <p>{order.items.map((i) => i.label + (i.renew ? ' (renovação)' : '')).join(', ')} — <strong>{Kz(order.total)}</strong> <span style={{ color: 'var(--muted)' }}>· subscrição mensal</span></p>
         {open && <>
           <p style={{ color: 'var(--muted)' }}>Faça uma <strong>transferência bancária (IBAN)</strong> com os dados abaixo. Use a referência <strong>{order.reference}</strong> na descrição da transferência e depois envie o comprovativo.</p>
           <Copy label="Banco" value={pay.bank} /><Copy label="Titular" value={pay.holder} /><Copy label="IBAN" value={pay.iban} /><Copy label="Valor" value={Kz(order.total)} /><Copy label="Referência" value={order.reference} />
@@ -49,7 +60,7 @@ function Pay({ order, pay, onDone }) {
           </div>
         </>}
         {order.status === 'REJEITADO' && <p className="errbox">Pagamento não confirmado{order.note ? `: ${order.note}` : '.'} Contacte a equipe MarkSuite.</p>}
-        {order.status === 'PAGO' && <p>Pagamento confirmado — os módulos já estão activos no seu menu (recarregue a página).</p>}
+        {order.status === 'PAGO' && <p>Pagamento confirmado — os módulos já estão activos no seu menu (recarregue a página). {order.invoiceNumber && <button className="btn sm ghost" onClick={() => openInvoice(order.id, toast)}>Fatura {order.invoiceNumber}</button>}</p>}
       </div>
     </div>
   );
@@ -74,7 +85,7 @@ function Checkout({ data, user, sel, onBack, onCreated }) {
         <div className="bd">
           {items.map((m) => <div key={m.key} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0' }}><span>{m.label}</span><strong>{Kz(m.price)}</strong></div>)}
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0 0', borderTop: '1px solid var(--line)', fontSize: 18 }}><span>Total</span><strong>{Kz(total)}</strong></div>
-          <p style={{ color: 'var(--muted)', marginTop: 8 }}>Pagamento por transferência bancária (IBAN). Os módulos são activados após a confirmação do pagamento.</p>
+          <p style={{ color: 'var(--muted)', marginTop: 8 }}>Pagamento por transferência bancária (IBAN). A subscrição é mensal: os módulos ficam activos por 1 mês após a confirmação do pagamento e deve renovar antes do fim.</p>
         </div>
       </div>
       <div className="panel">
@@ -98,6 +109,7 @@ export default function Modulos({ user }) {
   const [sel, setSel] = useState([]);
   const [step, setStep] = useState('list');
   const [current, setCurrent] = useState(null);
+  const toast = useToast();
   const isDG = user.role === 'DIRECTOR_GERAL';
   const refresh = () => { cat.reload(); ord.reload(); };
   const toggle = (k) => setSel((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]));
@@ -115,14 +127,14 @@ export default function Modulos({ user }) {
             {shown && <Pay order={shown} pay={d.payment} onDone={refresh} />}
             <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(250px,1fr))', marginBottom: 16 }}>
               {d.modules.map((m) => {
-                const can = isDG && !m.active && !m.pending && m.price !== null;
+                const can = isDG && (!m.active || m.renewable) && !m.pending && m.price !== null;
                 return (
                   <label key={m.key} className="panel" style={{ cursor: can ? 'pointer' : 'default', outline: sel.includes(m.key) ? '2px solid var(--blue)' : 'none', opacity: m.active ? 0.9 : 1 }}>
                     <div className="bd" style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                       <input type="checkbox" disabled={!can} checked={sel.includes(m.key)} onChange={() => toggle(m.key)} style={{ marginTop: 4 }} />
                       <div>
                         <strong>{m.label}</strong><br />
-                        {m.active ? <Tag kind="ok">Activo</Tag> : m.pending ? <Tag kind="blue">Encomenda em curso</Tag> : m.price === null ? <Tag kind="grey">Preço por definir</Tag> : <span style={{ color: 'var(--muted)' }}>{Kz(m.price)}</span>}
+                        {m.pending ? <Tag kind="blue">Encomenda em curso</Tag> : m.active ? <><Tag kind={m.renewable ? 'amb' : 'ok'}>{m.expiresAt ? `Activo até ${dmy(m.expiresAt)}` : 'Activo'}</Tag>{m.renewable && m.price !== null && <span style={{ color: 'var(--muted)' }}> · Renovar {Kz(m.price)}/mês</span>}</> : m.price === null ? <Tag kind="grey">Preço por definir</Tag> : <>{m.expired && <Tag kind="red">Expirou</Tag>} <span style={{ color: 'var(--muted)' }}>{Kz(m.price)}/mês</span></>}
                       </div>
                     </div>
                   </label>
@@ -141,7 +153,7 @@ export default function Modulos({ user }) {
             {orders.length > 0 && (
               <div className="panel"><div className="hd"><h3>As minhas encomendas</h3></div>
                 <div className="bd"><table className="tbl"><thead><tr><th>Ref.</th><th>Módulos</th><th>Total</th><th>Estado</th><th /></tr></thead><tbody>
-                  {orders.map((o) => <tr key={o.id}><td>{o.reference}</td><td>{o.items.map((i) => i.label).join(', ')}</td><td>{Kz(o.total)}</td><td><Tag kind={ST[o.status][1]}>{ST[o.status][0]}</Tag></td><td><button className="btn sm ghost" onClick={() => setCurrent(o)}>Abrir</button></td></tr>)}
+                  {orders.map((o) => <tr key={o.id}><td>{o.reference}</td><td>{o.items.map((i) => i.label + (i.renew ? ' (renovação)' : '')).join(', ')}</td><td>{Kz(o.total)}</td><td><Tag kind={ST[o.status][1]}>{ST[o.status][0]}</Tag></td><td><button className="btn sm ghost" onClick={() => setCurrent(o)}>Abrir</button> {o.invoiceNumber && <button className="btn sm ghost" onClick={() => openInvoice(o.id, toast)}>Fatura</button>}</td></tr>)}
                 </tbody></table></div></div>
             )}
           </>

@@ -8,6 +8,7 @@
 <div class="tw"><table><tr><th>Módulo</th><th>Preço</th></tr>@foreach ($items as $i)<tr><td>{{ $i['label'] }}</td><td>{{ number_format($i['price'], 2, ',', '.') }} Kz</td></tr>@endforeach
 <tr><th>Total</th><th>{{ number_format($o->total, 2, ',', '.') }} Kz</th></tr></table></div>
 <p class="mut">Empresa: <a href="/superadmin/empresas/{{ $tenant->id }}">{{ $tenant->name }}</a> · criada em {{ \Carbon\Carbon::parse($o->createdAt)->format('d/m/Y H:i') }}</p>
+@if ($o->invoiceNumber)<p><a class="btn" target="_blank" rel="noopener" href="/superadmin/encomendas/{{ $o->id }}/fatura">Ver fatura-recibo {{ $o->invoiceNumber }}</a></p>@endif
 @if ($o->paidAt)<p class="ok">Pago/confirmado em {{ \Carbon\Carbon::parse($o->paidAt)->format('d/m/Y H:i') }} por {{ $o->confirmedBy }}</p>@endif
 @if ($o->note)<p class="bad">Nota: {{ $o->note }}</p>@endif</div>
 <div class="card"><h3>Dados de facturação</h3>

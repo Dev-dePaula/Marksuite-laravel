@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use Carbon\Carbon;
+
 /**
  * Catálogo de módulos vendáveis em separado. Cada empresa-cliente tem em `tenants.modules` a lista dos que contratou.
  * Os módulos BASE (Centro de Comando, Empresas, Configurações, Tutorial, Monitorização) estão sempre disponíveis.
@@ -44,11 +46,35 @@ class Modules
         return array_values(array_intersect(self::keys(), is_array($v) ? $v : []));
     }
 
-    /** Módulos activos da empresa (os de venda). `modules` nulo = todos (compatibilidade). */
+    /** Módulos activos da empresa (os de venda). `modules` nulo = todos. Os que têm validade e já expiraram deixam de estar activos. */
     public static function of($tenant): array
     {
         $m = $tenant?->modules;
-        return $m === null ? self::keys() : self::clean($m);
+        $list = $m === null ? self::keys() : self::clean($m);
+        $exp = $tenant?->modulesExpiry ?? [];
+        return array_values(array_filter($list, fn ($k) => empty($exp[$k]) || Carbon::parse($exp[$k])->isFuture()));
+    }
+
+    /** Data de validade de um módulo (ou null = sem validade). */
+    public static function expiry($tenant, string $key): ?Carbon
+    {
+        $e = ($tenant?->modulesExpiry ?? [])[$key] ?? null;
+        return $e ? Carbon::parse($e) : null;
+    }
+
+    /** Activa (ou renova) módulos por `$months` mês(es), somando à validade actual se ainda for futura. Devolve módulo => nova validade. */
+    public static function activate($tenant, array $keys, int $months = 1): array
+    {
+        $exp = $tenant->modulesExpiry ?? [];
+        $until = [];
+        foreach (self::clean($keys) as $k) {
+            $cur = self::expiry($tenant, $k);
+            $base = $cur && $cur->isFuture() ? $cur : now();
+            $exp[$k] = $until[$k] = $base->copy()->addMonthsNoOverflow($months);
+        }
+        $tenant->update(['modules' => self::clean(array_merge($tenant->modules ?? [], array_keys($until))),
+            'modulesExpiry' => array_map(fn ($d) => $d instanceof Carbon ? $d->toDateTimeString() : $d, $exp)]);
+        return $until;
     }
 
     public static function has($tenant, string $key): bool

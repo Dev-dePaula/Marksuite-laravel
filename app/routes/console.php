@@ -35,6 +35,12 @@ Artisan::command('trials:notify {--force : ignora o horário comercial}', functi
 })->purpose('Envia os avisos de vencimento do teste de 7 dias');
 Schedule::command('trials:notify')->hourly()->withoutOverlapping();
 
+// Renovação mensal dos módulos: avisos por email 7, 3 e 1 dia antes e no dia da expiração
+Artisan::command('modules:notify', function () {
+    $this->info('Avisos de renovação: ' . json_encode(\App\Services\RenewalNotices::run()));
+})->purpose('Envia os avisos de renovação dos módulos');
+Schedule::command('modules:notify')->hourly()->withoutOverlapping();
+
 // ================= Segurança: comandos de operação e resposta a incidentes =================
 use App\Services\Security;
 use Illuminate\Support\Facades\DB;

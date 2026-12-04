@@ -27,6 +27,17 @@ class Store
         return $p;
     }
 
+    public const ISSUER = ['name' => 'Empresa emitente (nome)', 'nif' => 'NIF', 'address' => 'Morada', 'ivaNote' => 'Nota de IVA (aparece na fatura)'];
+
+    /** Dados do emitente da fatura-recibo. */
+    public static function issuer(): array
+    {
+        $rows = DB::table('platform_settings')->pluck('value', 'key');
+        $o = [];
+        foreach (array_keys(self::ISSUER) as $k) $o[$k] = (string) ($rows['issuer_' . $k] ?? '');
+        return $o;
+    }
+
     public static function configured(): bool { return self::payment()['iban'] !== ''; }
 
     public static function normIban(string $v): string { return strtoupper(preg_replace('/\s+/', '', $v)); }

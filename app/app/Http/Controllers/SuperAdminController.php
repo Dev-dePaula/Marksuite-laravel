@@ -122,7 +122,7 @@ class SuperAdminController extends Controller
         $count = fn (string $tbl) => DB::table($tbl)->where('tenantId', $id)->count();
         return view('superadmin.tenant', [
             't' => $t, 'plans' => self::PLANS,
-            'activeMods' => Modules::of(Tenant::find($id)), 'catalog' => Modules::CATALOG,
+            'activeMods' => Modules::of(Tenant::find($id)), 'expiry' => Tenant::find($id)->modulesExpiry ?? [], 'catalog' => Modules::CATALOG,
             'users' => DB::table('users')->where('tenantId', $id)->orderBy('id')->get(),
             'metrics' => ['Empresas' => $count('companies'), 'Oportunidades' => $count('opportunities'), 'Projectos' => $count('projects'),
                 'Funcionários' => $count('employees'), 'Tarefas' => $count('tasks')],
@@ -151,10 +151,13 @@ class SuperAdminController extends Controller
     public function tenantModule(Request $r, int $id)
     {
         $t = Tenant::find($id) ?? abort(404);
-        $d = $r->validate(['action' => 'required|in:add,remove', 'module' => 'required|in:' . implode(',', Modules::keys())]);
+        $d = $r->validate(['action' => 'required|in:add,remove', 'module' => 'required|in:' . implode(',', Modules::keys()), 'days' => 'nullable|integer|min:1|max:3650']);
         $cur = Modules::of($t);
         $new = $d['action'] === 'add' ? array_merge($cur, [$d['module']]) : array_diff($cur, [$d['module']]);
-        $t->update(['modules' => Modules::clean($new)]);
+        $exp = $t->modulesExpiry ?? [];
+        if ($d['action'] === 'add' && !empty($d['days'])) $exp[$d['module']] = now()->addDays((int) $d['days'])->toDateTimeString();
+        else unset($exp[$d['module']]); // sem dias = sem validade; bloquear limpa a validade
+        $t->update(['modules' => Modules::clean($new), 'modulesExpiry' => $exp ?: null]);
         Security::event('SA_MODULO', $r->ip(), $r->attributes->get('sa')->email, "tenant $id: {$d['action']} {$d['module']}");
         return back()->with('ok', ($d['action'] === 'add' ? 'Módulo adicionado: ' : 'Módulo bloqueado: ') . Modules::CATALOG[$d['module']]);
     }
@@ -162,7 +165,7 @@ class SuperAdminController extends Controller
     // ---------- preços dos módulos e dados de pagamento ----------
     public function prices()
     {
-        return view('superadmin.prices', ['catalog' => Modules::CATALOG, 'prices' => Store::prices(), 'pay' => Store::payment(), 'fields' => Store::FIELDS]);
+        return view('superadmin.prices', ['catalog' => Modules::CATALOG, 'prices' => Store::prices(), 'pay' => Store::payment(), 'issuer' => Store::issuer(), 'fields' => Store::FIELDS]);
     }
 
     public function savePrices(Request $r)
@@ -170,6 +173,7 @@ class SuperAdminController extends Controller
         $d = $r->validate([
             'price' => 'sometimes|array', 'price.*' => 'nullable|numeric|min:0|max:999999999',
             'bank' => 'nullable|string|max:120', 'holder' => 'nullable|string|max:160', 'iban' => 'nullable|string|max:40', 'instructions' => 'nullable|string|max:600',
+            'issuer_name' => 'nullable|string|max:160', 'issuer_nif' => 'nullable|string|max:30', 'issuer_address' => 'nullable|string|max:250', 'issuer_ivaNote' => 'nullable|string|max:300',
         ]);
         if (!empty($d['iban']) && !Store::validIban($d['iban'])) return back()->withInput()->withErrors(['iban' => 'IBAN inválido. Formato de Angola: AO06 seguido de 21 dígitos.']);
         foreach (Modules::keys() as $k) {
@@ -181,6 +185,7 @@ class SuperAdminController extends Controller
             $val = $k === 'iban' ? Store::normIban((string) ($d[$k] ?? '')) : trim((string) ($d[$k] ?? ''));
             DB::table('platform_settings')->updateOrInsert(['key' => $k], ['value' => $val]);
         }
+        foreach (array_keys(Store::ISSUER) as $k) DB::table('platform_settings')->updateOrInsert(['key' => 'issuer_' . $k], ['value' => trim((string) ($d['issuer_' . $k] ?? ''))]);
         Security::event('SA_PRECOS', $r->ip(), $r->attributes->get('sa')->email, 'preços/dados de pagamento actualizados');
         return back()->with('ok', 'Preços e dados de pagamento guardados.');
     }
@@ -210,6 +215,13 @@ class SuperAdminController extends Controller
         return response()->file(Storage::disk('local')->path($o->proofPath), ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff', 'Content-Disposition' => 'inline; filename="comprovativo-' . $o->reference . '.' . $ext . '"']);
     }
 
+    public function invoice(int $id)
+    {
+        $o = DB::table('module_orders')->find($id) ?? abort(404);
+        abort_unless($o->status === 'PAGO' && $o->invoiceNumber, 404);
+        return response(\App\Services\Invoice::pdf($id), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="fatura-' . $o->reference . '.pdf"', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
     /** Confirmar o pagamento activa os módulos da encomenda; rejeitar pede motivo. */
     public function orderAction(Request $r, int $id)
     {
@@ -220,13 +232,18 @@ class SuperAdminController extends Controller
         if ($d['action'] === 'confirm') {
             DB::transaction(function () use ($o, $email) {
                 $t = Tenant::find($o->tenantId);
-                $t->update(['modules' => Modules::clean(array_merge(Modules::of($t), array_column(json_decode($o->items, true) ?: [], 'module')))]);
-                DB::table('module_orders')->where('id', $o->id)->update(['status' => 'PAGO', 'paidAt' => now(), 'confirmedBy' => $email, 'updatedAt' => now()]);
+                $items = json_decode($o->items, true) ?: [];
+                $until = Modules::activate($t, array_column($items, 'module'), 1); // 1 mês (ou +1 mês sobre a validade actual)
+                foreach ($items as &$i) $i['until'] = $until[$i['module']]->toDateString();
+                DB::table('module_orders')->where('id', $o->id)->update(['status' => 'PAGO', 'items' => json_encode($items), 'paidAt' => now(), 'confirmedBy' => $email, 'updatedAt' => now()]);
             });
+            $num = \App\Services\Invoice::number($o->id);
+            \App\Services\ModuleMail::paid(DB::table('module_orders')->find($o->id), $num, \App\Services\Invoice::pdf($o->id));
             Security::event('SA_PAGAMENTO', $r->ip(), $email, "{$o->reference} confirmado");
-            return back()->with('ok', 'Pagamento confirmado: módulos activados na empresa.');
+            return back()->with('ok', "Pagamento confirmado: módulos activados por 1 mês e fatura-recibo $num enviada por email.");
         }
         DB::table('module_orders')->where('id', $o->id)->update(['status' => 'REJEITADO', 'note' => $d['note'] ?? null, 'confirmedBy' => $email, 'updatedAt' => now()]);
+        \App\Services\ModuleMail::rejected($o, $d['note'] ?? null);
         Security::event('SA_PAGAMENTO', $r->ip(), $email, "{$o->reference} rejeitado");
         return back()->with('ok', 'Encomenda rejeitada.');
     }
