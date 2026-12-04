@@ -29,6 +29,7 @@ Route::prefix('superadmin')->group(function () {
         Route::get('/empresas', [SuperAdminController::class, 'tenants'])->name('sa.tenants');
         Route::get('/empresas/{id}', [SuperAdminController::class, 'tenant'])->name('sa.tenant');
         Route::post('/empresas/{id}', [SuperAdminController::class, 'updateTenant']);
+        Route::post('/empresas/{id}/modulos', [SuperAdminController::class, 'tenantModule']);
         Route::get('/utilizadores', [SuperAdminController::class, 'users'])->name('sa.users');
         Route::post('/utilizadores/{id}', [SuperAdminController::class, 'userAction']);
         Route::get('/leads', [SuperAdminController::class, 'leads'])->name('sa.leads');

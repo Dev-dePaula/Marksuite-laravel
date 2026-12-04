@@ -26,9 +26,12 @@ const NAV = [
   ['uni', 'Universidade', 'cap', Courses], ['tut', 'Tutorial', 'play', Tutorial], ['conf', 'Configurações', 'ops', Settings], ['mon', 'Monitorização', 'chart', Monitor],
 ];
 
+const MODS = [['crm', 'Comercial (CRM)'], ['prosp', 'Prospecção IA'], ['proj', 'Projectos'], ['fin', 'Financeiro'], ['fat', 'Faturação'], ['cont', 'Contabilidade'], ['pes', 'Pessoas'], ['ops', 'Operações'], ['decisoes', 'Decisões'], ['memoria', 'Memória Corporativa'], ['estr', 'Estratégia (OKR)'], ['bi', 'Relatórios (BI)'], ['analise', 'Central de Análise'], ['ia', 'Automação & IA'], ['uni', 'Universidade']];
+
 function Login({ onLogin }) {
   const [mode, setMode] = useState('login');
   const [f, setF] = useState({ username: '', password: '', companyName: '', name: '', email: '', code: '' });
+  const [mods, setMods] = useState([]);
   const [need2fa, setNeed2fa] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,10 +39,11 @@ function Login({ onLogin }) {
   const reg = mode === 'register';
   const submit = async (e) => {
     e.preventDefault();
+    if (reg && !mods.length) return setErr('Escolha pelo menos um módulo.');
     setBusy(true); setErr('');
     try {
       const r = reg
-        ? await api.post('/auth/register', { companyName: f.companyName, name: f.name, email: f.email, password: f.password })
+        ? await api.post('/auth/register', { companyName: f.companyName, name: f.name, email: f.email, password: f.password, modules: mods })
         : await api.post('/auth/login', { username: f.username, password: f.password, ...(need2fa ? { code: f.code } : {}) });
       setToken(r.token);
       onLogin(r.user);
@@ -61,11 +65,16 @@ function Login({ onLogin }) {
         <form onSubmit={submit}>
           <img className="form-logo" src="/logo.png" alt="Marksuite" />
           <h2>{reg ? 'Criar a conta da sua empresa' : 'Iniciar sessão'}</h2>
-          <p className="hint">{reg ? 'Fica com o seu próprio ERP completo, isolado das outras empresas.' : 'Entre com o seu email (ou utilizador) e palavra-passe.'}</p>
+          <p className="hint">{reg ? 'Escolha os módulos que quer experimentar. A sua empresa fica isolada das outras.' : 'Entre com o seu email (ou utilizador) e palavra-passe.'}</p>
           {reg && <>
             <div className="field"><label htmlFor="co">Nome da empresa</label><input id="co" value={f.companyName} onChange={set('companyName')} required minLength={2} maxLength={120} /></div>
             <div className="field"><label htmlFor="nm">O seu nome</label><input id="nm" value={f.name} onChange={set('name')} autoComplete="name" required minLength={2} maxLength={120} /></div>
             <div className="field"><label htmlFor="em">Email</label><input id="em" type="email" value={f.email} onChange={set('email')} autoComplete="email" required /></div>
+            <div className="field"><label>Módulos que pretende experimentar</label>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4, fontSize: 13 }}>
+                {MODS.map(([k, l]) => <label key={k} style={{ display: 'flex', gap: 6, alignItems: 'center', fontWeight: 400 }}><input type="checkbox" checked={mods.includes(k)} onChange={() => setMods(mods.includes(k) ? mods.filter((x) => x !== k) : [...mods, k])} />{l}</label>)}
+              </div>
+            </div>
           </>}
           {!reg && <div className="field"><label htmlFor="user">Email ou utilizador</label><input id="user" value={f.username} onChange={set('username')} autoComplete="username" required /></div>}
           <div className="field"><label htmlFor="pass">Palavra-passe{reg ? ' (mín. 10 caracteres, com letras e números)' : ''}</label><input id="pass" type="password" value={f.password} onChange={set('password')} autoComplete={reg ? 'new-password' : 'current-password'} required minLength={reg ? 10 : 1} /></div>
@@ -89,7 +98,9 @@ function Shell({ user, onLogout }) {
   const toast = useToast();
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(t); }, []);
   const go = (p) => { setPage(p); setOpen(false); window.scrollTo(0, 0); };
-  const Page = NAV.find((n) => n[0] === page)[3];
+  const allowed = user.tenant?.modules;
+  const NAVX = NAV.filter(([id]) => !allowed || allowed.includes(id));
+  const Page = (NAVX.find((n) => n[0] === page) || NAVX[0])[3];
   const h = now.getHours();
   const greet = h < 12 ? 'Bom dia' : h < 19 ? 'Boa tarde' : 'Boa noite';
   const weekday = now.toLocaleDateString('pt-PT', { weekday: 'long' });
@@ -98,7 +109,7 @@ function Shell({ user, onLogout }) {
       <aside className={`side-nav ${open ? 'open' : ''}`}>
         <div className="brand"><div className="logo-plate"><img src="/logo.png" alt="Marksuite" /></div></div>
         <nav className="nav">
-          {NAV.filter(([id]) => id !== 'mon' || user.role === 'DIRECTOR_GERAL').map(([id, l, ic]) => (
+          {NAVX.filter(([id]) => id !== 'mon' || user.role === 'DIRECTOR_GERAL').map(([id, l, ic]) => (
             <button key={id} className={page === id ? 'active' : ''} onClick={() => go(id)}><Icon n={ic} size={18} />{l}</button>
           ))}
         </nav>

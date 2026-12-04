@@ -21,7 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['tenant' => TenantContext::class, 'canwrite' => CanWrite::class, 'agent.sig' => AgentSignature::class]);
+        $middleware->alias(['tenant' => TenantContext::class, 'canwrite' => CanWrite::class, 'agent.sig' => AgentSignature::class, 'modules' => \App\Http\Middleware\ModuleGate::class]);
         $middleware->trustProxies(at: '*');
         $middleware->prepend(\App\Http\Middleware\BlockedIp::class);
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);

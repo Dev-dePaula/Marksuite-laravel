@@ -15,7 +15,7 @@ Route::post('/public/feedback', [\App\Http\Controllers\PublicCaptureController::
 Route::get('/public/doc/{token}', [DocumentController::class, 'publicDoc'])->middleware('throttle:public');
 
 // ---------- autenticado + isolado por empresa-cliente ----------
-Route::middleware(['auth:sanctum', 'throttle:api', 'tenant', \App\Http\Middleware\TrackActivity::class])->group(function () {
+Route::middleware(['auth:sanctum', 'throttle:api', 'tenant', 'modules', \App\Http\Middleware\TrackActivity::class])->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::post('/auth/logout-others', [AuthController::class, 'logoutOthers']);

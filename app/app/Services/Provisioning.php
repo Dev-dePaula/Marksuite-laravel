@@ -31,6 +31,7 @@ class Provisioning
             $tenant = Tenant::create([
                 'name' => $d['companyName'], 'slug' => self::slug($d['companyName']),
                 'plan' => 'teste', 'trialEndsAt' => now()->addDays((int) ($d['trialDays'] ?? config('marksuite.trial_days', 7))),
+                'modules' => \App\Support\Modules::clean($d['modules'] ?? \App\Support\Modules::keys()),
                 'contactPhone' => $d['contactPhone'] ?? null, 'agentChat' => $d['agentChat'] ?? null, 'source' => $d['source'] ?? null,
             ]);
             $user = User::create([

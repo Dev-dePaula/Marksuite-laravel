@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Support;
+
+/**
+ * Catálogo de módulos vendáveis em separado. Cada empresa-cliente tem em `tenants.modules` a lista dos que contratou.
+ * Os módulos BASE (Centro de Comando, Empresas, Configurações, Tutorial, Monitorização) estão sempre disponíveis.
+ */
+class Modules
+{
+    /** id do menu => nome (módulos que se vendem/bloqueiam) */
+    public const CATALOG = [
+        'crm' => 'Comercial (CRM)', 'prosp' => 'Prospecção IA', 'proj' => 'Projectos', 'fin' => 'Financeiro', 'fat' => 'Faturação',
+        'cont' => 'Contabilidade', 'pes' => 'Pessoas', 'ops' => 'Operações', 'decisoes' => 'Decisões', 'memoria' => 'Memória Corporativa',
+        'estr' => 'Estratégia (OKR)', 'bi' => 'Relatórios (BI)', 'analise' => 'Central de Análise', 'ia' => 'Automação & IA', 'uni' => 'Universidade',
+    ];
+
+    public const BASE = ['cc', 'emp', 'conf', 'tut', 'mon'];
+
+    /** primeiro segmento da rota /api/... => módulos que dão acesso (qualquer um). Rotas não listadas são livres (base). */
+    public const ROUTES = [
+        'opportunities' => ['crm'], 'prospect' => ['prosp'], 'projects' => ['proj'],
+        'invoices' => ['fat', 'fin'], 'receipts' => ['fat', 'fin'], 'expenses' => ['fat', 'fin'], 'suppliers' => ['fat', 'fin'], 'movements' => ['fin'],
+        'accounting' => ['cont'], 'employees' => ['pes'], 'processes' => ['ops'], 'process-actions' => ['ops'], 'courses' => ['uni'],
+        'documents' => ['fat'], 'notifications' => ['fat'], 'compliance' => ['fat'], 'iva' => ['fat'], 'late' => ['fat'], 'billing-meta' => ['fat'],
+        'contacts' => ['fat', 'crm', 'fin'], 'items' => ['fat', 'fin'],
+        'decisions' => ['decisoes'], 'memory' => ['memoria'], 'okrs' => ['estr'], 'key-results' => ['estr'],
+        'automations' => ['ia'], 'ai' => ['ia'], 'analytics' => ['analise'],
+    ];
+
+    /** Texto para a lista do superadmin (valor cru da coluna JSON). */
+    public static function summary(?string $raw): string
+    {
+        if ($raw === null) return 'todos';
+        $names = array_map(fn ($k) => self::CATALOG[$k] ?? $k, json_decode($raw, true) ?: []);
+        return $names ? implode(', ', $names) : 'nenhum';
+    }
+
+    public static function keys(): array { return array_keys(self::CATALOG); }
+
+    /** Lista normalizada (só chaves válidas). */
+    public static function clean($v): array
+    {
+        return array_values(array_intersect(self::keys(), is_array($v) ? $v : []));
+    }
+
+    /** Módulos activos da empresa (os de venda). `modules` nulo = todos (compatibilidade). */
+    public static function of($tenant): array
+    {
+        $m = $tenant?->modules;
+        return $m === null ? self::keys() : self::clean($m);
+    }
+
+    public static function has($tenant, string $key): bool
+    {
+        return in_array($key, self::BASE, true) || in_array($key, self::of($tenant), true);
+    }
+}

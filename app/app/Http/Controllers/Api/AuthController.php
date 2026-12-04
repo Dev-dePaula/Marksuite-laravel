@@ -33,7 +33,8 @@ class AuthController extends Controller
         return ['id' => $u->id, 'name' => $u->name, 'role' => $u->role, 'email' => $u->email, 'username' => $u->username, 'twoFactor' => (bool) $u->totpEnabled,
             'mustChangePassword' => (bool) $u->mustChangePassword,
             'tenant' => ['id' => $u->tenantId, 'name' => $u->tenant?->name, 'plan' => $u->tenant?->plan, 'trialEndsAt' => $u->tenant?->trialEndsAt,
-                'trialExpired' => $u->tenant ? TenantContext::trialExpired($u->tenant) : false]];
+                'trialExpired' => $u->tenant ? TenantContext::trialExpired($u->tenant) : false,
+                'modules' => array_merge(\App\Support\Modules::BASE, \App\Support\Modules::of($u->tenant))]];
     }
 
     /** Emite um token e mantém no máximo MAX_TOKENS sessões por utilizador (as mais antigas caem). */
@@ -51,6 +52,7 @@ class AuthController extends Controller
         $d = $r->validate([
             'companyName' => 'required|string|min:2|max:120', 'name' => 'required|string|min:2|max:120',
             'email' => 'required|email|max:190', 'password' => self::passwordRule(), 'demo' => 'sometimes|boolean',
+            'modules' => 'sometimes|array', 'modules.*' => 'string|in:' . implode(',', \App\Support\Modules::keys()),
         ]);
         if (User::where('email', strtolower($d['email']))->exists()) abort(409, 'Já existe uma conta com este email.');
         $res = Provisioning::create($d);

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Api\AuthController;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Support\Modules;
 use App\Services\Security;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -118,6 +120,7 @@ class SuperAdminController extends Controller
         $count = fn (string $tbl) => DB::table($tbl)->where('tenantId', $id)->count();
         return view('superadmin.tenant', [
             't' => $t, 'plans' => self::PLANS,
+            'activeMods' => Modules::of(Tenant::find($id)), 'catalog' => Modules::CATALOG,
             'users' => DB::table('users')->where('tenantId', $id)->orderBy('id')->get(),
             'metrics' => ['Empresas' => $count('companies'), 'Oportunidades' => $count('opportunities'), 'Projectos' => $count('projects'),
                 'Funcionários' => $count('employees'), 'Tarefas' => $count('tasks')],
@@ -140,6 +143,18 @@ class SuperAdminController extends Controller
         if (isset($d['active']) && !$d['active']) foreach (DB::table('users')->where('tenantId', $id)->pluck('id') as $uid) $this->revoke($uid);
         Security::event('SA_EMPRESA', $r->ip(), $r->attributes->get('sa')->email, "tenant $id: " . json_encode($u));
         return back()->with('ok', 'Empresa actualizada.');
+    }
+
+    /** Adiciona ou bloqueia um módulo de uma empresa (bloquear = some do menu e a API recusa). */
+    public function tenantModule(Request $r, int $id)
+    {
+        $t = Tenant::find($id) ?? abort(404);
+        $d = $r->validate(['action' => 'required|in:add,remove', 'module' => 'required|in:' . implode(',', Modules::keys())]);
+        $cur = Modules::of($t);
+        $new = $d['action'] === 'add' ? array_merge($cur, [$d['module']]) : array_diff($cur, [$d['module']]);
+        $t->update(['modules' => Modules::clean($new)]);
+        Security::event('SA_MODULO', $r->ip(), $r->attributes->get('sa')->email, "tenant $id: {$d['action']} {$d['module']}");
+        return back()->with('ok', ($d['action'] === 'add' ? 'Módulo adicionado: ' : 'Módulo bloqueado: ') . Modules::CATALOG[$d['module']]);
     }
 
     // ---------- utilizadores ----------
