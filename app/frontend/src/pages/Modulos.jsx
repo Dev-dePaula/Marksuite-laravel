@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { api } from '../api.js';
-import { PageHead, useApi, Loader, useToast, Tag } from '../ui.jsx';
+import { PageHead, useApi, Loader, useToast, Tag, Modal } from '../ui.jsx';
+import { MODULE_INFO } from '../modulesInfo.js';
 
 const Kz = (n) => Number(n || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Kz';
 const dmy = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
@@ -109,6 +110,7 @@ export default function Modulos({ user }) {
   const [sel, setSel] = useState([]);
   const [step, setStep] = useState('list');
   const [current, setCurrent] = useState(null);
+  const [info, setInfo] = useState(null);
   const toast = useToast();
   const isDG = user.role === 'DIRECTOR_GERAL';
   const refresh = () => { cat.reload(); ord.reload(); };
@@ -124,20 +126,36 @@ export default function Modulos({ user }) {
         const shown = current ? orders.find((o) => o.id === current.id) || current : null;
         return (
           <>
+            {info && (() => {
+              const m = d.modules.find((x) => x.key === info); const c = MODULE_INFO[info] || { resumo: '', itens: [] };
+              const can = isDG && (!m.active || m.renewable) && !m.pending && m.price !== null;
+              return (
+                <Modal title={m.label} onClose={() => setInfo(null)} footer={<>
+                  <button className="btn ghost" onClick={() => setInfo(null)}>Fechar</button>
+                  {can && <button className="btn" onClick={() => { if (!sel.includes(m.key)) toggle(m.key); setInfo(null); }}>{sel.includes(m.key) ? 'Já seleccionado' : m.active ? 'Seleccionar para renovar' : 'Seleccionar para comprar'}</button>}
+                </>}>
+                  <p style={{ fontWeight: 600 }}>{c.resumo}</p>
+                  <ul style={{ paddingLeft: 18, lineHeight: 1.7 }}>{c.itens.map((t) => <li key={t}>{t}</li>)}</ul>
+                  <p style={{ color: 'var(--muted)' }}>{m.price === null ? 'Preço por definir.' : `${Kz(m.price)} por mês.`}{m.active && m.expiresAt ? ` Activo até ${dmy(m.expiresAt)}.` : m.active ? ' Já activo.' : ''}{m.pending ? ' Tem uma encomenda em curso.' : ''}</p>
+                  {!isDG && !m.active && <p className="errbox">Só o Director-Geral pode comprar módulos.</p>}
+                </Modal>
+              );
+            })()}
             {shown && <Pay order={shown} pay={d.payment} onDone={refresh} />}
             <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(250px,1fr))', marginBottom: 16 }}>
               {d.modules.map((m) => {
                 const can = isDG && (!m.active || m.renewable) && !m.pending && m.price !== null;
                 return (
-                  <label key={m.key} className="panel" style={{ cursor: can ? 'pointer' : 'default', outline: sel.includes(m.key) ? '2px solid var(--blue)' : 'none', opacity: m.active ? 0.9 : 1 }}>
+                  <div key={m.key} className="panel" role="button" tabIndex={0} onClick={() => setInfo(m.key)} onKeyDown={(e) => e.key === 'Enter' && setInfo(m.key)} style={{ cursor: 'pointer', outline: sel.includes(m.key) ? '2px solid var(--blue)' : 'none', opacity: m.active ? 0.9 : 1 }}>
                     <div className="bd" style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                      <input type="checkbox" disabled={!can} checked={sel.includes(m.key)} onChange={() => toggle(m.key)} style={{ marginTop: 4 }} />
+                      <input type="checkbox" aria-label={`Seleccionar ${m.label}`} disabled={!can} checked={sel.includes(m.key)} onClick={(e) => e.stopPropagation()} onChange={() => toggle(m.key)} style={{ marginTop: 4 }} />
                       <div>
                         <strong>{m.label}</strong><br />
                         {m.pending ? <Tag kind="blue">Encomenda em curso</Tag> : m.active ? <><Tag kind={m.renewable ? 'amb' : 'ok'}>{m.expiresAt ? `Activo até ${dmy(m.expiresAt)}` : 'Activo'}</Tag>{m.renewable && m.price !== null && <span style={{ color: 'var(--muted)' }}> · Renovar {Kz(m.price)}/mês</span>}</> : m.price === null ? <Tag kind="grey">Preço por definir</Tag> : <>{m.expired && <Tag kind="red">Expirou</Tag>} <span style={{ color: 'var(--muted)' }}>{Kz(m.price)}/mês</span></>}
+                        <small style={{ color: 'var(--blue)' }}>Ver funcionalidades →</small>
                       </div>
                     </div>
-                  </label>
+                  </div>
                 );
               })}
             </div>
