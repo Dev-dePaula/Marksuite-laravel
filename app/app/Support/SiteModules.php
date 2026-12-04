@@ -135,8 +135,9 @@ class SiteModules
 
     public const FAQ = [
         ['Posso comprar só um módulo?', 'Sim. Cada módulo é vendido em separado: escolhe só o que precisa e acrescenta outros quando quiser.'],
-        ['Como é o pagamento?', 'Por transferência bancária (IBAN). Depois de escolher o módulo, mostramos os dados da conta; faz a transferência, envia o comprovativo no sistema e activamos o módulo após a confirmação.'],
+        ['Como é o pagamento?', 'Por transferência bancária (IBAN). Escolhe os módulos, preenche os dados da empresa e mostramos-lhe os dados da conta. Faz a transferência e envia o comprovativo na mesma página.'],
         ['A subscrição é mensal?', 'Sim. Cada pagamento activa o módulo por 1 mês. Avisamos por email antes de terminar para renovar sem interrupções.'],
+        ['Quando posso entrar no sistema?', 'Assim que confirmarmos a sua transferência. Os dados de acesso (utilizador e palavra-passe temporária) são enviados para o seu email logo ao finalizar a compra, mas o acesso só é libertado depois da confirmação do pagamento.'],
         ['Recebo factura?', 'Sim. Assim que confirmamos o pagamento, enviamos a fatura-recibo em PDF para o seu email.'],
         ['Os dados da minha empresa ficam separados das outras?', 'Sim. Cada empresa tem o seu espaço isolado, e só os utilizadores dela têm acesso.'],
         ['E se eu não renovar?', 'O módulo é bloqueado no fim do período e os seus dados ficam guardados. Basta renovar para voltar a usar.'],

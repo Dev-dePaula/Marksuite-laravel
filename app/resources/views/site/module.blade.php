@@ -5,7 +5,7 @@
 @php
   $icon = fn ($n) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' . \App\Support\SiteModules::ICONS[$n] . '"/></svg>';
   $kz = fn ($p) => $p ? number_format($p, 0, ',', '.') . ' Kz/mês' : 'Sob consulta';
-  $buy = $m['price'] ? '/app/?buy=' . $m['key'] : '/contacto';
+  $buy = $m['price'] ? '/home/checkout?add=' . $m['key'] : '/contacto';
   $cartBtn = fn ($cls = '') => $m['price'] ? '<button type="button" class="btn big ghost addcart-inline ' . $cls . '" data-key="' . $m['key'] . '" data-name="' . e($m['name']) . '" data-price="' . (float) $m['price'] . '"><span class="a-add">+ Adicionar ao carrinho</span><span class="a-in">✓ No carrinho</span></button>' : '';
 @endphp
 
@@ -54,8 +54,8 @@
     <div class="sec-h reveal"><span class="eyebrow dark">Como comprar</span><h2>Três passos até começar a usar</h2></div>
     <div class="steps light">
       <div class="step reveal"><b>1</b><h3>Compre ou junte ao carrinho</h3><p>Compre só este módulo ou combine com outros e pague de uma vez.</p></div>
-      <div class="step reveal" style="--rd:.1s"><b>2</b><h3>Crie a conta</h3><p>Nome da empresa, o seu nome, email e palavra-passe.</p></div>
-      <div class="step reveal" style="--rd:.2s"><b>3</b><h3>Pague por IBAN</h3><p>Faça a transferência, envie o comprovativo e o módulo é activado.</p></div>
+      <div class="step reveal" style="--rd:.1s"><b>2</b><h3>Dados da empresa</h3><p>Preencha os dados da empresa. O acesso chega por email.</p></div>
+      <div class="step reveal" style="--rd:.2s"><b>3</b><h3>Pague por IBAN</h3><p>Faça a transferência e envie o comprovativo. Depois da confirmação, o acesso é libertado.</p></div>
     </div>
     <p class="incl reveal">Já inclui, sem custo: @foreach ($base as [$bn]){{ $bn }}{{ $loop->last ? '.' : ' · ' }}@endforeach</p>
   </div>

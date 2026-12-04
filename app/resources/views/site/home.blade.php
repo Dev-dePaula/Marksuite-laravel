@@ -12,7 +12,7 @@
       <span class="eyebrow">01 / ERP em módulos</span>
       <h1>{{ $t('hero_title') }} <span class="grad">{{ $t('hero_grad') }}</span></h1>
       <p>{{ $t('hero_sub') }}</p>
-      <div class="hero-cta"><a class="btn big" href="#modulos">Explorar módulos</a><a class="btn big ghost" href="/app/?register=1">Criar conta</a></div>
+      <div class="hero-cta"><a class="btn big" href="#modulos">Explorar módulos</a><a class="btn big ghost" href="#como">Como funciona</a></div>
       <ul class="trust"><li>Pagamento por IBAN</li><li>Fatura-recibo automática</li><li>Dados isolados por empresa</li></ul>
     </div>
     <div class="hero-vis reveal" style="--rd:.15s">
@@ -60,8 +60,8 @@
     <div class="sec-h reveal"><span class="eyebrow">03 / Como funciona</span><h2>Do clique ao sistema a funcionar, em 3 passos</h2></div>
     <div class="steps">
       <div class="step reveal"><b>1</b><h3>Escolha os módulos</h3><p>Veja as funcionalidades de cada um e junte os que quiser no carrinho.</p></div>
-      <div class="step reveal" style="--rd:.1s"><b>2</b><h3>Registe a sua empresa</h3><p>Crie a conta em menos de um minuto. A sua empresa fica num espaço só seu.</p></div>
-      <div class="step reveal" style="--rd:.2s"><b>3</b><h3>Pague por IBAN</h3><p>Uma só transferência para todos os módulos, comprovativo no sistema e activação após a confirmação.</p></div>
+      <div class="step reveal" style="--rd:.1s"><b>2</b><h3>Pague e registe a empresa</h3><p>Preencha os dados da empresa e receba o acesso por email. A sua empresa fica num espaço só seu.</p></div>
+      <div class="step reveal" style="--rd:.2s"><b>3</b><h3>Transferência e acesso</h3><p>Uma só transferência por IBAN para todos os módulos. Depois da confirmação do pagamento, o acesso é libertado.</p></div>
     </div>
   </div>
 </section>

@@ -21,6 +21,7 @@ class TenantContext
         if (!$user || !$user->active) return response()->json(['error' => 'Sessão inválida.'], 401);
         $tenant = $user->tenant;
         if (!$tenant || !$tenant->active) return response()->json(['error' => 'Conta suspensa. Contacte o suporte.'], 403);
+        if ($tenant->pendingPayment) return response()->json(['error' => 'O acesso é libertado assim que o seu pagamento for confirmado.', 'code' => 'PAYMENT_PENDING'], 403);
         // Rotas que continuam abertas mesmo com conta bloqueada pelo teste/senha temporária (para o cliente ver o estado, trocar a senha e sair)
         $open = $request->is('api/auth/me', 'api/auth/password', 'api/auth/logout');
         if (!$open && $user->mustChangePassword) return response()->json(['error' => 'Defina a sua palavra-passe pessoal para continuar.', 'code' => 'PASSWORD_CHANGE_REQUIRED'], 403);

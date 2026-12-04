@@ -2,7 +2,7 @@
 @section('title',$t->name)
 @section('content')
 <p><a href="/superadmin/empresas">← Empresas</a></p>
-<h2>{{ $t->name }} {!! $t->active ? '<span class="tag ok">Activa</span>' : '<span class="tag bad">Suspensa</span>' !!}</h2>
+<h2>{{ $t->name }} {!! $t->active ? '<span class="tag ok">Activa</span>' : '<span class="tag bad">Suspensa</span>' !!} @if ($t->pendingPayment)<span class="tag warn">Aguarda pagamento — sem acesso</span>@endif</h2>
 <div class="grid">@foreach ($metrics as $l => $v)<div class="kpi"><b>{{ $v }}</b><span>{{ $l }}</span></div>@endforeach</div>
 <div class="card"><h3>Módulos ({{ count($activeMods) }}/{{ count($catalog) }})</h3>
 <p class="mut">Base sempre incluída: Centro de Comando, Empresas, Configurações, Tutorial, Monitorização.</p>

@@ -30,7 +30,8 @@ class Provisioning
         return DB::transaction(function () use ($d) {
             $tenant = Tenant::create([
                 'name' => $d['companyName'], 'slug' => self::slug($d['companyName']),
-                'plan' => 'teste', 'trialEndsAt' => now()->addDays((int) ($d['trialDays'] ?? config('marksuite.trial_days', 7))),
+                'plan' => $d['plan'] ?? 'teste', 'pendingPayment' => !empty($d['pendingPayment']),
+                'trialEndsAt' => ($d['plan'] ?? 'teste') === 'teste' ? now()->addDays((int) ($d['trialDays'] ?? config('marksuite.trial_days', 7))) : null,
                 'modules' => \App\Support\Modules::clean(config('marksuite.default_modules') === 'all' ? \App\Support\Modules::keys() : config('marksuite.default_modules')),
                 'contactPhone' => $d['contactPhone'] ?? null, 'agentChat' => $d['agentChat'] ?? null, 'source' => $d['source'] ?? null,
             ]);
@@ -42,7 +43,8 @@ class Provisioning
 
             Tenancy::set($tenant->id);
             try {
-                $company = Company::create(['name' => $d['companyName'], 'abbr' => self::abbr($d['companyName']), 'color' => '#2563EB']);
+                $company = Company::create(['name' => $d['companyName'], 'abbr' => self::abbr($d['companyName']), 'color' => '#2563EB']
+                    + array_filter(['nif' => $d['nif'] ?? null, 'address' => $d['address'] ?? null, 'phone' => $d['contactPhone'] ?? null, 'email' => $d['companyEmail'] ?? null]));
                 foreach (Rules::DEFAULTS as $k => $v) Setting::create(['key' => $k, 'value' => $v]);
                 foreach (self::AUTOMATIONS as [$code, $label, $on]) Automation::create(['code' => $code, 'label' => $label, 'enabled' => $on]);
                 Accounting::ensureChart($company->id);

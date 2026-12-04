@@ -230,15 +230,18 @@ class SuperAdminController extends Controller
         if (!in_array($o->status, ['PENDENTE', 'COMPROVATIVO'], true)) return back()->with('err', 'Esta encomenda já está fechada.');
         $email = $r->attributes->get('sa')->email;
         if ($d['action'] === 'confirm') {
-            DB::transaction(function () use ($o, $email) {
+            $wasPending = false;
+            DB::transaction(function () use ($o, $email, &$wasPending) {
                 $t = Tenant::find($o->tenantId);
+                $wasPending = (bool) $t->pendingPayment;
+                if ($wasPending) $t->update(['pendingPayment' => false]); // pagamento confirmado: liberta o acesso
                 $items = json_decode($o->items, true) ?: [];
                 $until = Modules::activate($t, array_column($items, 'module'), 1); // 1 mês (ou +1 mês sobre a validade actual)
                 foreach ($items as &$i) $i['until'] = $until[$i['module']]->toDateString();
                 DB::table('module_orders')->where('id', $o->id)->update(['status' => 'PAGO', 'items' => json_encode($items), 'paidAt' => now(), 'confirmedBy' => $email, 'updatedAt' => now()]);
             });
             $num = \App\Services\Invoice::number($o->id);
-            \App\Services\ModuleMail::paid(DB::table('module_orders')->find($o->id), $num, \App\Services\Invoice::pdf($o->id));
+            \App\Services\ModuleMail::paid(DB::table('module_orders')->find($o->id), $num, \App\Services\Invoice::pdf($o->id), $wasPending);
             Security::event('SA_PAGAMENTO', $r->ip(), $email, "{$o->reference} confirmado");
             return back()->with('ok', "Pagamento confirmado: módulos activados por 1 mês e fatura-recibo $num enviada por email.");
         }

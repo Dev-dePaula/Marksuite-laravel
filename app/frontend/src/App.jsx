@@ -28,21 +28,11 @@ const NAV = [
 ];
 
 
-// A landing envia /app/?buy=fat (ou ?register=1). Guardamos o módulo escolhido para abrir o checkout depois de entrar.
-const BUY_KEYS = ['crm', 'prosp', 'proj', 'fin', 'fat', 'cont', 'pes', 'ops', 'decisoes', 'memoria', 'estr', 'bi', 'analise', 'ia', 'uni'];
-const LAND = (() => {
-  try {
-    const q = new URLSearchParams(window.location.search);
-    const buy = (q.get('buy') || '').split(',').filter((k) => BUY_KEYS.includes(k));
-    if (buy.length) sessionStorage.setItem('ms_buy', JSON.stringify(buy));
-    const reg = !!buy.length || q.get('register') === '1';
-    if (buy.length || q.has('register')) window.history.replaceState({}, '', window.location.pathname);
-    return { reg, buy: buy.length > 0 };
-  } catch { return { reg: false, buy: false }; }
-})();
+// O registo faz-se só pelo checkout da landing (/home): ninguém cria conta directamente no sistema.
+const LAND = { reg: false, buy: false };
 
 function Login({ onLogin }) {
-  const [mode, setMode] = useState(LAND.reg ? 'register' : 'login');
+  const [mode, setMode] = useState('login');
   const [f, setF] = useState({ username: '', password: '', companyName: '', name: '', email: '', code: '' });
   const [need2fa, setNeed2fa] = useState(false);
   const [err, setErr] = useState('');
@@ -88,10 +78,6 @@ function Login({ onLogin }) {
           {!reg && need2fa && <div className="field"><label htmlFor="code">Código de autenticação (ou código de recuperação)</label><input id="code" value={f.code} onChange={set('code')} autoComplete="one-time-code" inputMode="numeric" autoFocus required /></div>}
           <button className="btn full" disabled={busy}>{busy ? 'Aguarde…' : reg ? 'Criar conta e entrar' : 'Entrar'}</button>
           <div className="login-err" role="alert">{err}</div>
-          <p style={{ textAlign: 'center', marginTop: 14, fontSize: 13 }}>
-            {reg ? 'Já tem conta? ' : 'Ainda não tem conta? '}
-            <button type="button" style={{ color: 'var(--blue, #2563EB)', fontWeight: 600, padding: 0 }} onClick={() => { setMode(reg ? 'login' : 'register'); setErr(''); }}>{reg ? 'Iniciar sessão' : 'Registar a minha empresa'}</button>
-          </p>
         </form>
       </div>
     </div>

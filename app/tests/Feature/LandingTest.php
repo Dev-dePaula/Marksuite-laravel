@@ -32,8 +32,8 @@ class LandingTest extends TestCase
     public function test_pagina_do_modulo_tem_funcionalidades_compra_e_carrinho(): void
     {
         DB::table('module_prices')->insert(['module' => 'fat', 'price' => 25000]);
-        $this->get('/home/fat')->assertOk()->assertSee('10 tipos de documento')->assertSee('Comprar agora')->assertSee('/app/?buy=fat', false)->assertSee('Adicionar ao carrinho');
-        $this->get('/home/crm')->assertOk()->assertDontSee('/app/?buy=crm', false);
+        $this->get('/home/fat')->assertOk()->assertSee('10 tipos de documento')->assertSee('Comprar agora')->assertSee('/home/checkout?add=fat', false)->assertSee('Adicionar ao carrinho');
+        $this->get('/home/crm')->assertOk()->assertDontSee('/home/checkout?add=crm', false);
         $this->get('/home/inexistente')->assertNotFound();
         $this->get('/sitemap.xml')->assertOk()->assertSee('/home/cont', false);
     }

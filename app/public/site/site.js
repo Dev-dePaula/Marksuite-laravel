@@ -84,7 +84,7 @@
     var sum = cart.reduce(function (s, i) { return s + i.price; }, 0);
     if (total) total.textContent = kz(sum);
     if (go) {
-      go.href = cart.length ? '/app/?buy=' + cart.map(function (i) { return i.key; }).join(',') : '/app/?register=1';
+      go.href = '/home/checkout';
       go.classList.toggle('off', !cart.length);
     }
   }

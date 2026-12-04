@@ -10,6 +10,9 @@ Route::post('/auth/register', [AuthController::class, 'register'])->middleware('
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:20,15');
 // Agente de vendas (WhatsApp): cria a empresa de teste. Só com pedido assinado (HMAC + anti-replay); 404 para tudo o resto.
 Route::post('/agent/trial', [AgentController::class, 'createTrial'])->middleware(['throttle:20,60', 'agent.sig']);
+// Checkout da landing (sem login): cria a empresa BLOQUEADA + encomenda; comprovativo por link com token.
+Route::post('/public/checkout', [\App\Http\Controllers\Api\PublicStoreController::class, 'checkout'])->middleware('throttle:6,60');
+Route::post('/public/orders/{token}/proof', [\App\Http\Controllers\Api\PublicStoreController::class, 'proof'])->middleware('throttle:20,60')->where('token', '[a-f0-9]{48}');
 Route::post('/public/lead', [\App\Http\Controllers\PublicCaptureController::class, 'lead'])->middleware('throttle:10,60');
 Route::post('/public/feedback', [\App\Http\Controllers\PublicCaptureController::class, 'feedback'])->middleware('throttle:10,60');
 Route::get('/public/doc/{token}', [DocumentController::class, 'publicDoc'])->middleware('throttle:public');

@@ -48,7 +48,7 @@ class AuthController extends Controller
     /** Auto-registo de uma nova empresa-cliente: cria tenant + administrador + dados iniciais. */
     public function register(Request $r)
     {
-        if (!filter_var(env('REGISTRATION_OPEN', true), FILTER_VALIDATE_BOOLEAN)) abort(403, 'Os registos estão fechados. Contacte o suporte.');
+        if (!config('marksuite.registration_open')) abort(403, 'Os registos estão fechados. Contacte o suporte.');
         $d = $r->validate([
             'companyName' => 'required|string|min:2|max:120', 'name' => 'required|string|min:2|max:120',
             'email' => 'required|email|max:190', 'password' => self::passwordRule(), 'demo' => 'sometimes|boolean',        ]);
@@ -88,6 +88,8 @@ class AuthController extends Controller
             return response()->json(['error' => 'Credenciais inválidas.'], 401);
         }
         if (!$u->tenant?->active) return response()->json(['error' => 'Conta suspensa. Contacte o suporte.'], 403);
+        // Empresa criada pelo checkout: só entra depois de o pagamento ser confirmado.
+        if ($u->tenant->pendingPayment) return response()->json(['error' => 'O acesso é libertado assim que o seu pagamento for confirmado. Enviámos-lhe um email com os detalhes.', 'code' => 'PAYMENT_PENDING'], 403);
 
         if ($u->totpEnabled) {
             $code = trim((string) ($d['code'] ?? ''));

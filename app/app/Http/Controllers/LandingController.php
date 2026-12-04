@@ -22,6 +22,21 @@ class LandingController extends Controller
         return view('site.module', ['m' => $mods[$slug], 'mods' => $mods, 'base' => SiteModules::BASE]);
     }
 
+    /** Carrinho + dados da empresa + pagar, tudo numa página pública (sem entrar no sistema). */
+    public function checkout()
+    {
+        $mods = SiteModules::all();
+        return view('site.checkout', ['mods' => $mods, 'priced' => collect($mods)->filter(fn ($m) => $m['price'])->map(fn ($m) => ['name' => $m['name'], 'price' => (float) $m['price']])->all()]);
+    }
+
+    /** Passo final: dados de pagamento por IBAN e envio do comprovativo. Acede-se só com o link (token) enviado por email. */
+    public function payment(string $token)
+    {
+        $o = DB::table('module_orders')->where('payTokenHash', hash('sha256', $token))->first() ?? abort(404);
+        return view('site.payment', ['mods' => SiteModules::all(), 'o' => $o, 'items' => json_decode($o->items, true) ?: [], 'pay' => \App\Services\Store::payment(),
+            'token' => $token, 'hasProof' => (bool) $o->proofPath]);
+    }
+
     /** Imagem enviada pelo super admin (ficam fora da pasta pública; servidas só como imagem). */
     public function image(int $id)
     {

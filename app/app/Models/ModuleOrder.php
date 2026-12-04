@@ -5,7 +5,7 @@ namespace App\Models;
 class ModuleOrder extends TenantModel
 {
     protected $table = 'module_orders';
-    protected $hidden = ['tenantId', 'updatedAt', 'proofPath'];
+    protected $hidden = ['tenantId', 'updatedAt', 'proofPath', 'payTokenHash'];
     protected $appends = ['hasProof'];
 
     protected function casts(): array

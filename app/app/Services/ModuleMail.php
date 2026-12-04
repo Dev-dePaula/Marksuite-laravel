@@ -25,7 +25,7 @@ class ModuleMail
     /** Destinatários do aviso ao dono da plataforma: ADMIN_NOTIFY_EMAIL ou, na falta, os super admins. */
     public static function adminEmails(): array
     {
-        $cfg = array_values(array_filter(array_map('trim', explode(',', (string) env('ADMIN_NOTIFY_EMAIL', '')))));
+        $cfg = config('marksuite.admin_notify');
         return $cfg ?: DB::table('super_admins')->pluck('email')->all();
     }
 
@@ -37,10 +37,27 @@ class ModuleMail
             "A empresa {$tenantName} enviou o comprovativo da encomenda {$o->reference} (" . number_format((float) $o->total, 2, ',', '.') . " Kz).\n\nConfira o extracto bancário e confirme ou rejeite:\n{$url}");
     }
 
-    public static function paid(object $o, string $invoiceNumber, string $pdf): void
+    /** Primeiro email do checkout: dados de acesso (ainda bloqueados) e link para pagar. */
+    public static function welcome(string $to, string $name, string $company, string $username, string $password, string $payUrl, string $ref, float $total): void
     {
+        self::send($to, "Os seus dados de acesso MarkSuite — {$ref}",
+            "Olá {$name},\n\nA conta da empresa {$company} foi criada. Estes são os seus dados de acesso:\n\n  Utilizador: {$username} (ou o seu email)\n  Palavra-passe temporária: {$password}\n\n"
+            . "IMPORTANTE: o acesso ao sistema só é libertado depois de confirmarmos o pagamento. No primeiro acesso terá de definir uma nova palavra-passe.\n\n"
+            . "Encomenda {$ref}: " . number_format($total, 2, ',', '.') . " Kz, por transferência bancária (IBAN).\nPara ver os dados de pagamento e enviar o comprovativo:\n{$payUrl}\n\nEquipe MarkSuite");
+    }
+
+    /** Reenvio do link de pagamento (cliente voltou a pedir com o mesmo email). */
+    public static function paymentLink(string $to, string $name, string $ref, float $total, string $payUrl): void
+    {
+        self::send($to, "Link de pagamento — {$ref}",
+            "Olá {$name},\n\nA sua encomenda {$ref} (" . number_format($total, 2, ',', '.') . " Kz) aguarda pagamento.\nDados de pagamento e envio do comprovativo:\n{$payUrl}\n\nEquipe MarkSuite");
+    }
+
+    public static function paid(object $o, string $invoiceNumber, string $pdf, bool $firstAccess = false): void
+    {
+        $access = $firstAccess ? "\n\nO seu acesso já está libertado: entre em " . url('/app/') . " com o utilizador e a palavra-passe temporária que lhe enviámos no primeiro email (será pedido que defina uma nova)." : '';
         self::send($o->billEmail, "Pagamento confirmado — {$o->reference}",
-            "Olá,\n\nRecebemos o seu pagamento ({$o->reference}) e os módulos já estão activos. Em anexo segue a fatura-recibo {$invoiceNumber}.\n\nPara continuar sem interrupções, renove no menu Módulos antes da data de validade (a subscrição é mensal).\n\nEquipe MarkSuite",
+            "Olá,\n\nRecebemos o seu pagamento ({$o->reference}) e os módulos já estão activos. Em anexo segue a fatura-recibo {$invoiceNumber}.{$access}\n\nPara continuar sem interrupções, renove no menu Módulos antes da data de validade (a subscrição é mensal).\n\nEquipe MarkSuite",
             ['data' => $pdf, 'name' => 'Fatura-' . preg_replace('/[^\w-]+/', '-', $invoiceNumber) . '.pdf']);
     }
 
