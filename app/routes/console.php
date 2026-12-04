@@ -106,3 +106,18 @@ Artisan::command('superadmin:create {email} {--name=Super Admin} {--password= : 
     $this->info(($exists ? 'Super admin actualizado' : 'Super admin criado') . ": $email");
     $this->warn("Palavra-passe: $pass   (guarde-a agora; só existe o hash na base de dados)");
 })->purpose('Cria (ou repõe a palavra-passe de) um super admin do painel /superadmin');
+
+// Teste de envio de email (SMTP): php artisan mail:test destino@exemplo.com
+Artisan::command('mail:test {to}', function () {
+    $c = config('mail');
+    $m = $c['default'];
+    $this->line("Mailer: $m | host: " . ($c['mailers'][$m]['host'] ?? '-') . ':' . ($c['mailers'][$m]['port'] ?? '-') . ' | de: ' . ($c['from']['address'] ?? '-'));
+    if (in_array($m, ['log', 'array'], true)) $this->warn("MAIL_MAILER=$m: as mensagens NÃO saem (ficam só no log). Configure MAIL_MAILER=smtp no .env.");
+    try {
+        \Illuminate\Support\Facades\Mail::raw("Teste de envio do MarkSuite em " . now()->format('d/m/Y H:i') . ".\n\nSe recebeu esta mensagem, o email do sistema está a funcionar.", fn ($msg) => $msg->to($this->argument('to'))->subject('Teste de email — MarkSuite'));
+        $this->info('Enviado sem erros para ' . $this->argument('to') . '. Confirme na caixa de entrada (e no spam).');
+    } catch (\Throwable $e) {
+        $this->error('Falhou: ' . $e->getMessage());
+        return 1;
+    }
+})->purpose('Envia um email de teste para validar o SMTP');
