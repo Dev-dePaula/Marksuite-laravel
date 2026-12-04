@@ -51,9 +51,7 @@ class AuthController extends Controller
         if (!filter_var(env('REGISTRATION_OPEN', true), FILTER_VALIDATE_BOOLEAN)) abort(403, 'Os registos estão fechados. Contacte o suporte.');
         $d = $r->validate([
             'companyName' => 'required|string|min:2|max:120', 'name' => 'required|string|min:2|max:120',
-            'email' => 'required|email|max:190', 'password' => self::passwordRule(), 'demo' => 'sometimes|boolean',
-            'modules' => 'sometimes|array', 'modules.*' => 'string|in:' . implode(',', \App\Support\Modules::keys()),
-        ]);
+            'email' => 'required|email|max:190', 'password' => self::passwordRule(), 'demo' => 'sometimes|boolean',        ]);
         if (User::where('email', strtolower($d['email']))->exists()) abort(409, 'Já existe uma conta com este email.');
         $res = Provisioning::create($d);
         Monitor::activity($r, 'LOGIN', $res['user']);

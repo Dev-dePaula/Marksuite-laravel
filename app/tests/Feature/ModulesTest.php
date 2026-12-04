@@ -10,12 +10,22 @@ class ModulesTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_empresa_nova_comeca_so_com_os_modulos_base(): void
+    {
+        config(['marksuite.default_modules' => []]);
+        $reg = $this->postJson('/api/auth/register', ['companyName' => 'Nova Lda', 'name' => 'Rui', 'email' => 'rui@n.test', 'password' => 'Segura12345x', 'modules' => ['crm', 'fat']])->assertCreated();
+        $this->assertEqualsCanonicalizing(['cc', 'emp', 'conf', 'tut', 'mon'], $reg->json('user.tenant.modules'));
+        $this->postJson('/api/documents', [], ['Authorization' => 'Bearer ' . $reg->json('token')])->assertStatus(403);
+    }
+
     public function test_cliente_so_com_faturacao_e_super_admin_adiciona_e_bloqueia_modulos(): void
     {
         $this->artisan('superadmin:create', ['email' => 'dono@marksuite.test', '--password' => 'SenhaForte2026x'])->assertSuccessful();
-        $reg = $this->postJson('/api/auth/register', ['companyName' => 'So Fatura', 'name' => 'Ana', 'email' => 'ana@f.test', 'password' => 'Segura12345x', 'modules' => ['fat']])->assertCreated();
+        $reg = $this->postJson('/api/auth/register', ['companyName' => 'So Fatura', 'name' => 'Ana', 'email' => 'ana@f.test', 'password' => 'Segura12345x'])->assertCreated();
+        Tenant::first()->update(['modules' => ['fat']]); // o superadmin contrata so a faturacao
         $h = ['Authorization' => 'Bearer ' . $reg->json('token')];
-        $mods = $reg->json('user.tenant.modules');
+        $this->app['auth']->forgetGuards();
+        $mods = $this->getJson('/api/auth/me', $h)->json('tenant.modules');
         $this->assertContains('fat', $mods);
         $this->assertContains('cc', $mods);
         $this->assertNotContains('crm', $mods);
