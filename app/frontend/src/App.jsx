@@ -77,7 +77,7 @@ function Login({ onLogin }) {
           <img className="form-logo" src="/logo.png" alt="Marksuite" />
           <h2>{reg ? 'Criar a conta da sua empresa' : 'Iniciar sessão'}</h2>
           {reg && LAND.buy && <p className="hint" style={{ fontWeight: 600 }}>Crie a conta para continuar com a compra do módulo escolhido.</p>}
-          <p className="hint">{reg ? 'A sua empresa fica isolada das outras. Os módulos são activados pela equipe MarkSuite.' : 'Entre com o seu email (ou utilizador) e palavra-passe.'}</p>
+          <p className="hint">{reg ? (LAND.buy ? 'A sua empresa fica isolada das outras.' : 'A sua empresa fica isolada das outras. Depois de entrar, escolha os módulos no menu Módulos.') : 'Entre com o seu email (ou utilizador) e palavra-passe.'}</p>
           {reg && <>
             <div className="field"><label htmlFor="co">Nome da empresa</label><input id="co" value={f.companyName} onChange={set('companyName')} required minLength={2} maxLength={120} /></div>
             <div className="field"><label htmlFor="nm">O seu nome</label><input id="nm" value={f.name} onChange={set('name')} autoComplete="name" required minLength={2} maxLength={120} /></div>

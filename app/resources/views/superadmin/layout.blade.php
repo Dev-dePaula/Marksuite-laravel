@@ -28,7 +28,7 @@ form.inl{display:inline}.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1
 @php $sa = request()->attributes->get('sa'); $cur = request()->segment(2) ?? ''; @endphp
 <div class="wrap">
 <nav class="side"><h1>MarkSuite · Super Admin</h1>
-@foreach (['' => 'Visão geral', 'empresas' => 'Empresas', 'encomendas' => 'Encomendas', 'precos' => 'Preços e pagamento', 'utilizadores' => 'Utilizadores', 'leads' => 'Leads', 'feedbacks' => 'Feedbacks', 'seguranca' => 'Segurança'] as $k => $l)
+@foreach (['' => 'Visão geral', 'empresas' => 'Empresas', 'encomendas' => 'Encomendas', 'precos' => 'Preços e pagamento', 'home' => 'Editar home','utilizadores' => 'Utilizadores', 'leads' => 'Leads', 'feedbacks' => 'Feedbacks', 'seguranca' => 'Segurança'] as $k => $l)
 <a class="{{ $cur === $k ? 'on' : '' }}" href="/superadmin{{ $k ? '/'.$k : '' }}">{{ $l }}</a>
 @endforeach
 <div class="out mut" style="padding:0 10px;font-size:12px">{{ $sa->email }}</div>

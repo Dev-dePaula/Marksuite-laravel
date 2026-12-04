@@ -30,6 +30,15 @@ Route::prefix('superadmin')->group(function () {
         Route::get('/empresas/{id}', [SuperAdminController::class, 'tenant'])->name('sa.tenant');
         Route::post('/empresas/{id}', [SuperAdminController::class, 'updateTenant']);
         Route::post('/empresas/{id}/modulos', [SuperAdminController::class, 'tenantModule']);
+        Route::get('/home', [\App\Http\Controllers\HomeAdminController::class, 'index'])->name('sa.home');
+        Route::post('/home/textos', [\App\Http\Controllers\HomeAdminController::class, 'saveTexts']);
+        Route::post('/home/modulos', [\App\Http\Controllers\HomeAdminController::class, 'saveModules']);
+        Route::post('/home/faq', [\App\Http\Controllers\HomeAdminController::class, 'saveFaq']);
+        Route::get('/home/modulo/{key}', [\App\Http\Controllers\HomeAdminController::class, 'module'])->name('sa.home.module');
+        Route::post('/home/modulo/{key}', [\App\Http\Controllers\HomeAdminController::class, 'saveModule']);
+        Route::post('/home/modulo/{key}/repor', [\App\Http\Controllers\HomeAdminController::class, 'resetModule']);
+        Route::post('/home/imagem/{module}', [\App\Http\Controllers\HomeAdminController::class, 'upload']);
+        Route::post('/home/imagem/{id}/apagar', [\App\Http\Controllers\HomeAdminController::class, 'deleteImage'])->whereNumber('id');
         Route::get('/precos', [SuperAdminController::class, 'prices'])->name('sa.prices');
         Route::post('/precos', [SuperAdminController::class, 'savePrices']);
         Route::get('/encomendas', [SuperAdminController::class, 'orders'])->name('sa.orders');
@@ -49,8 +58,9 @@ Route::prefix('superadmin')->group(function () {
 });
 
 // ---------- landing page pública (vitrine dos módulos) ----------
-Route::get('/', [\App\Http\Controllers\LandingController::class, 'home']);
-Route::get('/modulos/{slug}', [\App\Http\Controllers\LandingController::class, 'module'])->where('slug', '[a-z]+');
+Route::get('/home', [\App\Http\Controllers\LandingController::class, 'home']);
+Route::get('/home/{slug}', [\App\Http\Controllers\LandingController::class, 'module'])->where('slug', '[a-z]+');
+Route::get('/home-img/{id}', [\App\Http\Controllers\LandingController::class, 'image'])->whereNumber('id');
 Route::get('/sitemap.xml', [\App\Http\Controllers\LandingController::class, 'sitemap']);
 
 // O ERP (React) é servido a partir de public/app; "/" e qualquer rota fora de /api abrem a aplicação.
@@ -66,4 +76,4 @@ Route::get('/{any?}', function (Request $r) {
     $index = public_path('app/index.html');
     abort_unless(is_file($index), 503, 'Frontend não compilado. Execute: cd frontend && npm install && npm run build');
     return response()->file($index, ['Content-Type' => 'text/html; charset=utf-8']);
-})->where('any', '^(?!api|up|app/|superadmin|contacto|feedback|modulos|sitemap).*$');
+})->where('any', '^(?!api|up|app/|superadmin|contacto|feedback|home|sitemap).*$');

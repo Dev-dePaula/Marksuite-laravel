@@ -130,7 +130,7 @@ export default function Modulos({ user }) {
       <PageHead title="Módulos" sub="Escolha os módulos que quer acrescentar ao seu sistema." />
       <Loader state={cat}>{(d) => {
         const total = d.modules.filter((m) => sel.includes(m.key)).reduce((s, m) => s + m.price, 0);
-        if (step === 'checkout') return <Checkout data={d} user={user} sel={sel} onBack={() => setStep('list')} onCreated={(o) => { setCurrent(o); setSel([]); setStep('list'); refresh(); }} />;
+        if (step === 'checkout') return <Checkout data={d} user={user} sel={sel} onBack={() => setStep('list')} onCreated={(o) => { try { localStorage.removeItem('ms_cart'); } catch { /* ignorar */ } setCurrent(o); setSel([]); setStep('list'); refresh(); }} />;
         const orders = ord.data || [];
         const shown = current ? orders.find((o) => o.id === current.id) || current : null;
         return (

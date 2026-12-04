@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+use App\Services\Store;
+use Illuminate\Support\Facades\DB;
+
 /** Conteúdo comercial da landing page: uma página por módulo. Os nomes e os preços vêm do sistema (Modules / Store). */
 class SiteModules
 {
@@ -141,13 +144,52 @@ class SiteModules
 
     public const BASE = [['Centro de Comando', 'O painel com o resumo da empresa.'], ['Empresas', 'Os dados das empresas que gere.'], ['Configurações', 'Utilizadores, IVA e dados da empresa.'], ['Tutorial', 'Vídeos e passos para começar.'], ['Monitorização', 'Actividade e erros do sistema (Director-Geral).']];
 
-    public static function all(): array
+    /** Textos editáveis da landing (guardados em platform_settings com prefixo site_). */
+    public const TEXTS = [
+        'hero_title' => ['Título do topo (início)', 'Pague só pelos módulos'],
+        'hero_grad' => ['Título do topo (parte colorida)', 'que a sua empresa usa.'],
+        'hero_sub' => ['Texto do topo', 'Faturação, CRM, contabilidade, projectos, pessoas e inteligência artificial. Comece com um módulo e acrescente outros quando precisar. Sem contratos longos.'],
+        'closing_title' => ['Título do fecho', 'Pronto para começar?'],
+        'closing_sub' => ['Texto do fecho', 'Escolha o seu primeiro módulo e tenha a empresa organizada ainda hoje.'],
+    ];
+
+    public static function text(string $key): string
     {
-        $prices = \App\Services\Store::prices();
+        $v = DB::table('platform_settings')->where('key', 'site_' . $key)->value('value');
+        return ($v !== null && trim($v) !== '') ? $v : self::TEXTS[$key][1];
+    }
+
+    /** Perguntas frequentes: as editadas no painel ou, na falta, as originais. */
+    public static function faq(): array
+    {
+        $raw = DB::table('platform_settings')->where('key', 'site_faq')->value('value');
+        $list = $raw ? json_decode($raw, true) : null;
+        return is_array($list) ? $list : self::FAQ;
+    }
+
+    /** Imagens do topo da página (module nulo). */
+    public static function heroImages(): array
+    {
+        return DB::table('site_images')->whereNull('module')->orderBy('id')->limit(3)->get()->all();
+    }
+
+    /** Módulos já com preço, personalizações e imagens. Por omissão só os visíveis. */
+    public static function all(bool $withHidden = false): array
+    {
+        $prices = Store::prices();
+        $ov = DB::table('site_modules')->get()->keyBy('module');
+        $imgs = DB::table('site_images')->whereNotNull('module')->orderBy('id')->get()->groupBy('module');
         $out = [];
         foreach (Modules::CATALOG as $k => $name) {
             [$cat, $icon, $mock, $tag, $items] = self::DATA[$k];
-            $out[$k] = ['key' => $k, 'name' => $name, 'cat' => $cat, 'catName' => self::CATS[$cat], 'icon' => $icon, 'mock' => $mock, 'tag' => $tag, 'items' => $items, 'price' => $prices[$k] ?? null];
+            $o = $ov[$k] ?? null;
+            $visible = !$o || (bool) $o->visible;
+            if (!$visible && !$withHidden) continue;
+            if ($o && $o->tag !== null && trim($o->tag) !== '') $tag = $o->tag;
+            $custom = $o && $o->items !== null ? json_decode($o->items, true) : null;
+            if (is_array($custom)) $items = $custom;
+            $out[$k] = ['key' => $k, 'name' => $name, 'cat' => $cat, 'catName' => self::CATS[$cat], 'icon' => $icon, 'mock' => $mock, 'tag' => $tag, 'items' => $items,
+                'price' => $prices[$k] ?? null, 'visible' => $visible, 'customized' => (bool) $o, 'images' => ($imgs[$k] ?? collect())->all()];
         }
         return $out;
     }
