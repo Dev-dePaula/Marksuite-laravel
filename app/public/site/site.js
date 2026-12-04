@@ -17,8 +17,8 @@
   onScroll();
 
   // ---------- revelar ao rolar ----------
-  $('.grid,.feat,.steps').forEach(function(g){$('.reveal',g).forEach(function(c,i){c.style.setProperty('--rd',(i%6)*0.08+'s');});});
-  var els = $('.reveal');
+  $$('.grid,.feat,.steps').forEach(function(g){$$('.reveal',g).forEach(function(c,i){c.style.setProperty('--rd',(i%6)*0.08+'s');});});
+  var els = $$('.reveal');
   if ('IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
