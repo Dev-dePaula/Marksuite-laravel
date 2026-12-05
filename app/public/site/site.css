@@ -306,3 +306,15 @@ input::placeholder,textarea::placeholder{color:#6b7280}
 .ck input[type=text],.ck input[type=email],.ck input:not([type]){background:var(--surf2)}
 .ck input:focus{border-color:var(--gold)}
 .linkbtn{color:var(--mut)}
+
+/* ===== v8: marca em movimento no fundo do topo, bem transparente ===== */
+.brandbg{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;display:flex;flex-direction:column;justify-content:space-around;transform:rotate(-8deg) scale(1.25);mask-image:radial-gradient(ellipse at 50% 45%,#000 20%,transparent 78%);-webkit-mask-image:radial-gradient(ellipse at 50% 45%,#000 20%,transparent 78%)}
+.brow{display:flex;width:max-content;animation:brun 70s linear infinite}.brow.rev{animation-direction:reverse;animation-duration:90s}
+.btrack{display:flex;gap:90px;padding-right:90px}
+.btrack i{display:block;flex:none;width:150px;height:89px;background:#d4af37;opacity:.075;-webkit-mask:url(/logo.png) center/contain no-repeat;mask:url(/logo.png) center/contain no-repeat}
+.brow:nth-child(2) .btrack i{opacity:.05}.brow:nth-child(3) .btrack i{opacity:.09}
+@keyframes brun{to{transform:translateX(-50%)}}
+.bsweep{position:absolute;top:-20%;bottom:-20%;left:-30%;width:26%;background:linear-gradient(100deg,transparent,#d4af3722,transparent);transform:skewX(-18deg);animation:bsw 9s ease-in-out infinite}
+@keyframes bsw{0%{left:-30%}60%,100%{left:125%}}
+.hero .blob{z-index:0}.hero-in,.hero .wrap{position:relative;z-index:1}
+@media(prefers-reduced-motion:reduce){.brow,.bsweep{animation:none}}

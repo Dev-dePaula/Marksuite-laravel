@@ -6,6 +6,7 @@
 @endphp
 
 <section class="hero">
+  <div class="brandbg" aria-hidden="true">@for ($r = 0; $r < 4; $r++)<div class="brow {{ $r % 2 ? 'rev' : '' }}"><div class="btrack">@for ($i = 0; $i < 16; $i++)<i></i>@endfor</div></div>@endfor<span class="bsweep"></span></div>
   <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
   <div class="wrap hero-in">
     <div class="hero-txt reveal">
