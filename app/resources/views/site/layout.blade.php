@@ -14,11 +14,12 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="/site/site.css?v=8">
+<link rel="stylesheet" href="/site/site.css?v=9">
 <script src="/site/site.js?v=6" defer></script>
 @yield('scripts')
 </head>
 <body>
+<div class="brandbg" aria-hidden="true">@for ($r = 0; $r < 4; $r++)<div class="brow {{ $r % 2 ? 'rev' : '' }}"><div class="btrack">@for ($i = 0; $i < 16; $i++)<i></i>@endfor</div></div>@endfor<span class="bsweep"></span></div>
 <header class="nav" id="nav">
   <a class="brand" href="/home" aria-label="MarkSuite"><span class="plate"><img src="/logo.png" alt="MarkSuite"></span></a>
   <nav class="links" aria-label="Principal">

@@ -318,3 +318,20 @@ input::placeholder,textarea::placeholder{color:#6b7280}
 @keyframes bsw{0%{left:-30%}60%,100%{left:125%}}
 .hero .blob{z-index:0}.hero-in,.hero .wrap{position:relative;z-index:1}
 @media(prefers-reduced-motion:reduce){.brow,.bsweep{animation:none}}
+
+/* ===== v9: marca em movimento em toda a página (fixa atrás do conteúdo) ===== */
+.brandbg{position:fixed;inset:-10%;z-index:0;mask-image:none;-webkit-mask-image:none}
+.btrack i{opacity:.13}.brow:nth-child(2) .btrack i{opacity:.09}.brow:nth-child(3) .btrack i{opacity:.15}
+body{background:#0b0c10}
+.hero{background:radial-gradient(1000px 520px at 85% -10%,#d4af3718 0,transparent 60%),rgba(11,12,16,.55)}
+.sec{background:linear-gradient(180deg,rgba(14,16,21,.72),rgba(17,19,26,.62) 60%,rgba(14,16,21,.72));background-size:100% 200%}
+.sec.soft{background:linear-gradient(180deg,rgba(16,18,24,.78),rgba(20,22,30,.68) 60%,rgba(16,18,24,.78));background-size:100% 200%}
+.sec:nth-of-type(3n){background:linear-gradient(180deg,rgba(13,14,18,.74),rgba(18,20,26,.64) 60%,rgba(13,14,18,.74));background-size:100% 200%}
+.sec.dark{background:rgba(8,9,12,.82)}
+.closing{background:linear-gradient(135deg,rgba(26,20,5,.8),rgba(43,34,8,.72) 45%,rgba(14,11,3,.8));background-size:200% 200%}
+.foot{background:rgba(8,9,12,.88);position:relative;z-index:1}
+.nav,.sticky-buy,.drawer,.toast{z-index:50}
+.btrack i{opacity:.2}.brow:nth-child(2) .btrack i{opacity:.14}.brow:nth-child(3) .btrack i{opacity:.22}
+.sec{background:linear-gradient(180deg,rgba(14,16,21,.6),rgba(17,19,26,.5) 60%,rgba(14,16,21,.6));background-size:100% 200%}
+.sec.soft{background:linear-gradient(180deg,rgba(16,18,24,.66),rgba(20,22,30,.56) 60%,rgba(16,18,24,.66));background-size:100% 200%}
+.sec:nth-of-type(3n){background:linear-gradient(180deg,rgba(13,14,18,.62),rgba(18,20,26,.52) 60%,rgba(13,14,18,.62));background-size:100% 200%}
