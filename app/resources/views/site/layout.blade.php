@@ -15,6 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/site/site.css?v=9">
+<script src="/site/pixel.js?v=1" async></script>
 <script src="/site/site.js?v=6" defer></script>
 @yield('scripts')
 </head>
